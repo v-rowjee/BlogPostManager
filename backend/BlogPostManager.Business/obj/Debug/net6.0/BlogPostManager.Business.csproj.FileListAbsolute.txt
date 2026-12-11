@@ -1,0 +1,12 @@
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\bin\Debug\net6.0\BlogPostManager.Business.deps.json
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\bin\Debug\net6.0\BlogPostManager.Business.dll
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\bin\Debug\net6.0\BlogPostManager.Business.pdb
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.csproj.AssemblyReference.cache
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.AssemblyInfoInputs.cache
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.AssemblyInfo.cs
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.csproj.CoreCompileInputs.cache
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.dll
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\refint\BlogPostManager.Business.dll
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\BlogPostManager.Business.pdb
+C:\Users\Ved\Documents\PROJECTS\Fintrellis\backend\BlogPostManager.Business\obj\Debug\net6.0\ref\BlogPostManager.Business.dll
