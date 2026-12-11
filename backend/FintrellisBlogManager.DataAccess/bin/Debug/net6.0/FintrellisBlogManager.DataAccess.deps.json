@@ -1,0 +1,36 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v6.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v6.0": {
+      "FintrellisBlogManager.DataAccess/1.0.0": {
+        "dependencies": {
+          "FintrellisBlogManager.Business": "1.0.0"
+        },
+        "runtime": {
+          "FintrellisBlogManager.DataAccess.dll": {}
+        }
+      },
+      "FintrellisBlogManager.Business/1.0.0": {
+        "runtime": {
+          "FintrellisBlogManager.Business.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "FintrellisBlogManager.DataAccess/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "FintrellisBlogManager.Business/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
