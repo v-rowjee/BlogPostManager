@@ -1,6 +1,7 @@
 ﻿
 using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace BlogPostManager.API.Controllers;
@@ -42,6 +43,7 @@ public class BlogPostsController : ControllerBase
     }
 
     // POST: api/blogposts
+    [Authorize]
     [HttpPost]
     public async Task<ActionResult<BlogPostDto>> Create(
         [FromBody] CreateBlogPostDto dto)
@@ -58,6 +60,7 @@ public class BlogPostsController : ControllerBase
     }
 
     // PUT: api/blogposts/{id}
+    [Authorize]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BlogPostDto>> Update(
         Guid id,
@@ -75,6 +78,7 @@ public class BlogPostsController : ControllerBase
     }
 
     // DELETE: api/blogposts/{id}
+    [Authorize]
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {

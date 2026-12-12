@@ -3,8 +3,8 @@ using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.Business.Services;
-using Moq;
 using Microsoft.Extensions.Logging;
+using Moq;
 
 namespace BlogPostManager.Tests.Services;
 
@@ -35,7 +35,7 @@ public class BlogPostServiceTests
                 Id = Guid.NewGuid(),
                 Title = "First post",
                 Content = "First content",
-                Author = "Ved",
+                User = new ApplicationUser { FirstName = "Ved" },
                 CreatedAt = DateTimeOffset.UtcNow
             },
             new()
@@ -43,7 +43,7 @@ public class BlogPostServiceTests
                 Id = Guid.NewGuid(),
                 Title = "Second post",
                 Content = "Second content",
-                Author = "John",
+                User = new ApplicationUser { FirstName = "John" },
                 CreatedAt = DateTimeOffset.UtcNow
             }
         };
@@ -59,6 +59,8 @@ public class BlogPostServiceTests
         Assert.Equal(2, result.Count);
         Assert.Equal("First post", result[0].Title);
         Assert.Equal("Second post", result[1].Title);
+        Assert.Equal("Ved", result[0].Author);
+        Assert.Equal("John", result[1].Author);
     }
 
     [Fact]
@@ -72,7 +74,7 @@ public class BlogPostServiceTests
             Id = id,
             Title = "Test post",
             Content = "Test content",
-            Author = "Ved",
+            User = new ApplicationUser { FirstName = "Ved" },
             CreatedAt = DateTimeOffset.UtcNow
         };
 
@@ -87,6 +89,7 @@ public class BlogPostServiceTests
         Assert.NotNull(result);
         Assert.Equal(id, result.Id);
         Assert.Equal("Test post", result.Title);
+        Assert.Equal("Ved", result.Author);
     }
 
     [Fact]
@@ -106,21 +109,25 @@ public class BlogPostServiceTests
         Assert.Null(result);
     }
 
-
     [Fact]
     public async Task CreateAsync_CreatesBlogPost()
     {
         // Arrange
+        var user = new ApplicationUser { FirstName = "Ved" };
+
         var dto = new CreateBlogPostDto
         {
             Title = "  Test post  ",
-            Content = "  This is test content.  ",
-            Author = "  Ved  "
+            Content = "  This is test content.  "
         };
 
         _repositoryMock
             .Setup(repo => repo.CreateAsync(It.IsAny<BlogPost>()))
-            .ReturnsAsync((BlogPost post) => post);
+            .ReturnsAsync((BlogPost post) =>
+            {
+                post.User = user;
+                return post;
+            });
 
         // Act
         var result = await _service.CreateAsync(dto);
@@ -148,15 +155,14 @@ public class BlogPostServiceTests
             Id = id,
             Title = "Old title",
             Content = "Old content",
-            Author = "Old author",
+            User = new ApplicationUser { FirstName = "Ved" },
             CreatedAt = DateTimeOffset.UtcNow
         };
 
         var dto = new UpdateBlogPostDto
         {
             Title = "New title",
-            Content = "New content for the post.",
-            Author = "New author"
+            Content = "New content for the post."
         };
 
         _repositoryMock
@@ -174,7 +180,7 @@ public class BlogPostServiceTests
         Assert.NotNull(result);
         Assert.Equal("New title", result.Title);
         Assert.Equal("New content for the post.", result.Content);
-        Assert.Equal("New author", result.Author);
+        Assert.Equal("Ved", result.Author);
         Assert.NotNull(result.UpdatedAt);
 
         _repositoryMock.Verify(
@@ -191,8 +197,7 @@ public class BlogPostServiceTests
         var dto = new UpdateBlogPostDto
         {
             Title = "New title",
-            Content = "New content for the post.",
-            Author = "Ved"
+            Content = "New content for the post."
         };
 
         _repositoryMock
@@ -230,5 +235,4 @@ public class BlogPostServiceTests
             repo => repo.DeleteAsync(id),
             Times.Once);
     }
-
 }

@@ -53,16 +53,14 @@ public class BlogPostService : IBlogPostService
             Id = Guid.NewGuid(),
             Title = dto.Title.Trim(),
             Content = dto.Content.Trim(),
-            Author = dto.Author.Trim(),
             CreatedAt = DateTimeOffset.UtcNow
         };
 
         var createdPost = await _repository.CreateAsync(post);
 
         _logger.LogInformation(
-            "Blog post {PostId} created successfully by {Author}.",
-            createdPost.Id,
-            createdPost.Author);
+            "Blog post {PostId} created successfully.",
+            createdPost.Id);
 
         return MapToDto(createdPost);
     }
@@ -84,7 +82,6 @@ public class BlogPostService : IBlogPostService
 
         existingPost.Title = dto.Title.Trim();
         existingPost.Content = dto.Content.Trim();
-        existingPost.Author = dto.Author.Trim();
         existingPost.UpdatedAt = DateTimeOffset.UtcNow;
 
         var updatedPost = await _repository.UpdateAsync(existingPost);
@@ -132,7 +129,7 @@ public class BlogPostService : IBlogPostService
             Id = post.Id,
             Title = post.Title,
             Content = post.Content,
-            Author = post.Author,
+            Author = post.User?.FirstName ?? "Unknown",
             CreatedAt = post.CreatedAt,
             UpdatedAt = post.UpdatedAt
         };

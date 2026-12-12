@@ -8,9 +8,12 @@ public class BlogPost
 
     public string Content { get; set; } = string.Empty;
 
-    public string Author { get; set; } = string.Empty;
 
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset? UpdatedAt { get; set; }
+
+    public string? UserId { get; set; }
+
+    public ApplicationUser? User { get; set; }
 }

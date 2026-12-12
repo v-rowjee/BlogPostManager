@@ -18,6 +18,7 @@ public class BlogPostRepository : IBlogPostRepository
     public async Task<IReadOnlyList<BlogPost>> GetAllAsync()
     {
         return await _context.BlogPosts
+            .Include(post => post.User)
             .AsNoTracking()
             .OrderByDescending(post => post.CreatedAt)
             .ToListAsync();
@@ -26,6 +27,7 @@ public class BlogPostRepository : IBlogPostRepository
     public async Task<BlogPost?> GetByIdAsync(Guid id)
     {
         return await _context.BlogPosts
+            .Include(post => post.User)
             .AsNoTracking()
             .FirstOrDefaultAsync(post => post.Id == id);
     }
@@ -36,7 +38,10 @@ public class BlogPostRepository : IBlogPostRepository
 
         await _context.SaveChangesAsync();
 
-        return blogPost;
+        return await _context.BlogPosts
+            .Include(post => post.User)
+            .AsNoTracking()
+            .FirstAsync(post => post.Id == blogPost.Id);
     }
 
     public async Task<BlogPost?> UpdateAsync(BlogPost blogPost)
@@ -49,12 +54,14 @@ public class BlogPostRepository : IBlogPostRepository
 
         existingPost.Title = blogPost.Title;
         existingPost.Content = blogPost.Content;
-        existingPost.Author = blogPost.Author;
         existingPost.UpdatedAt = blogPost.UpdatedAt;
 
         await _context.SaveChangesAsync();
 
-        return existingPost;
+        return await _context.BlogPosts
+            .Include(post => post.User)
+            .AsNoTracking()
+            .FirstAsync(post => post.Id == blogPost.Id);
     }
 
     public async Task<bool> DeleteAsync(Guid id)
