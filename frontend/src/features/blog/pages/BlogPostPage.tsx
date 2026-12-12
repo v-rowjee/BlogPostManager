@@ -3,15 +3,19 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import {
   ArrowLeft,
+  CalendarDays,
   Clock3,
   Edit3,
   Trash2,
+  UserRound,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import BorderGlow from "@/components/BorderGlow";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
+import NotFoundPage from "@/components/shared/NotFoundPage";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
 import {
@@ -19,6 +23,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { ApiError } from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -33,11 +38,28 @@ export default function BlogPostPage() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [deleting, setDeleting] = useState(false);
+  const [notFoundPostId, setNotFoundPostId] = useState<string | null>(null);
   const articleRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (id) fetchPostById(id);
+    let active = true;
+    if (id) {
+      void fetchPostById(id).then((fetchError) => {
+        if (active) {
+          setNotFoundPostId(
+            fetchError instanceof ApiError && fetchError.status === 404
+              ? id
+              : null,
+          );
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [id, fetchPostById]);
+  const postNotFound = Boolean(id && notFoundPostId === id);
 
   const editor = useEditor({
     extensions: [StarterKit, Markdown],
@@ -120,25 +142,6 @@ export default function BlogPostPage() {
                 <span className="hidden sm:inline">Back</span>
               </Button>
             </div>
-            {post && (
-              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 sm:flex-nowrap">
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-800 text-xs font-semibold text-white">
-                  {post.author.charAt(0).toUpperCase()}
-                </div>
-                <span className="font-semibold text-slate-800">
-                  {post.author}
-                </span>
-                <span>{formatDate(post.createdAt)}</span>
-                <span aria-hidden="true">·</span>
-                <span className="inline-flex items-center gap-1">
-                  <Clock3 className="size-3" />
-                  {getReadingTime(post.content)} min read
-                </span>
-                {post.updatedAt && (
-                  <span>· Updated {formatDate(post.updatedAt)}</span>
-                )}
-              </div>
-            )}
           </div>
 
           {isOwner && post && (
@@ -175,7 +178,11 @@ export default function BlogPostPage() {
             <BlogPostSkeleton />
           )}
 
-          {!loading && error && (
+          {!loading && postNotFound && (
+            <NotFoundPage embedded />
+          )}
+
+          {!loading && !postNotFound && error && (
             <div className="rounded-2xl border border-red-200 bg-red-50 p-6">
               <p className="text-sm text-red-700">{error}</p>
               <Button
@@ -189,7 +196,7 @@ export default function BlogPostPage() {
             </div>
           )}
 
-          {!loading && !error && !post && (
+          {!loading && !postNotFound && !error && !post && (
             <div className="rounded-2xl border border-sky-100 bg-white/70 px-6 py-20 text-center">
               <h1 className="text-2xl font-semibold text-slate-900">
                 Story not found
@@ -204,13 +211,43 @@ export default function BlogPostPage() {
             </div>
           )}
 
-          {!loading && !error && post && (
+          {!loading && !postNotFound && !error && post && (
             <article ref={articleRef}>
-              <div className="border-b border-sky-100">
+              <BorderGlow
+                className="mb-8 p-6 sm:p-8"
+                backgroundColor="#dceaf2"
+                edgeSensitivity={30}
+                glowColor="201 45 52"
+                glowIntensity={0.55}
+                glowRadius={24}
+                colors={["#7fb7d2", "#6aa8c9", "#4f91b8"]}
+              >
                 <h1 className="text-3xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-4xl">
                   {post.title}
                 </h1>
-              </div>
+                <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-slate-600">
+                  <div className="inline-flex items-center gap-1.5">
+                    <UserRound className="size-4 text-sky-800" />
+                    <span className="font-semibold text-slate-800">
+                      {post.author}
+                    </span>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5">
+                    <CalendarDays className="size-4 text-sky-800" />
+                    Created {formatDate(post.createdAt)}
+                  </span>
+                  {post.updatedAt && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CalendarDays className="size-4 text-sky-800" />
+                      Updated {formatDate(post.updatedAt)}
+                    </span>
+                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <Clock3 className="size-4" />
+                    {getReadingTime(post.content)} min read
+                  </span>
+                </div>
+              </BorderGlow>
 
               {editor ? (
                 <EditorContent editor={editor} />

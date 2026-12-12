@@ -13,6 +13,7 @@ import EditPostPage from "@/features/blog/pages/EditPostPage";
 import MyPostsPage from "@/features/blog/pages/MyPostsPage";
 
 // Shared components
+import NotFoundPage from "@/components/shared/NotFoundPage";
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
 
 export function AppRoutes() {
@@ -35,7 +36,7 @@ export function AppRoutes() {
         </Route>
 
         {/* Fallback */}
-        <Route path="*" element={<div>404 - Page not found</div>} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </BrowserRouter>
   );

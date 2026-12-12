@@ -1,10 +1,7 @@
-import { create } from "zustand";
-import type {
-  BlogPostDto,
-  BlogPostRequest,
-} from "@/features/blog/blog.types";
+import type { BlogPostDto, BlogPostRequest } from "@/features/blog/blog.types";
 import { blogService } from "@/services/blog.service";
 import { useAuthStore } from "@/stores/auth.store";
+import { create } from "zustand";
 
 interface BlogState {
   posts: BlogPostDto[];
@@ -12,7 +9,7 @@ interface BlogState {
   loading: boolean;
   error: string | null;
   fetchPosts: () => Promise<void>;
-  fetchPostById: (id: string) => Promise<void>;
+  fetchPostById: (id: string) => Promise<Error | null>;
   createPost: (data: BlogPostRequest) => Promise<BlogPostDto>;
   updatePost: (id: string, data: BlogPostRequest) => Promise<BlogPostDto>;
   deletePost: (id: string) => Promise<void>;
@@ -52,8 +49,10 @@ export const useBlogStore = create<BlogState>((set) => ({
     try {
       const currentPost = await blogService.getById(id);
       set({ currentPost });
+      return null;
     } catch (error) {
       set({ error: getErrorMessage(error) });
+      return error instanceof Error ? error : null;
     } finally {
       set({ loading: false });
     }

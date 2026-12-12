@@ -107,14 +107,30 @@ test("shows a not found page with a button back to home", async ({ page }) => {
   await page.goto("/this-page-does-not-exist");
 
   await expect(
-    page.getByRole("heading", { name: "Looks like you're lost." }),
+    page.getByRole("heading", { name: "Page not found." }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Back to home" }).click();
+  await expect(page.getByText("Request failed", { exact: false })).toHaveCount(0);
+  await page.getByRole("button", { name: "Explore stories" }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(
     page.getByRole("heading", { name: "Explore stories." }),
   ).toBeVisible();
+});
+
+test("shows a friendly not found page when a story does not exist", async ({ page }) => {
+  await page.route("**/api/BlogPosts/**", (route) =>
+    route.fulfill({ status: 404, json: { title: "Not Found" } }),
+  );
+  await page.goto("/posts/missing-story");
+
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+  await expect(page.getByText("Request failed", { exact: false })).toHaveCount(0);
+  await page.getByRole("button", { name: "Explore stories" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
 });
 
 test("logs in, publishes a story, and displays its public page", async ({ page }) => {

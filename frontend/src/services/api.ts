@@ -7,6 +7,16 @@ interface RequestOptions extends RequestInit {
   token?: string | null;
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+  }
+}
+
 let refreshInFlight: Promise<string> | null = null;
 
 const getErrorMessage = async (response: Response) => {
@@ -77,7 +87,7 @@ const refreshAccessToken = async () => {
 
 const parseResponse = async <T>(response: Response): Promise<T> => {
   if (!response.ok) {
-    throw new Error(await getErrorMessage(response));
+    throw new ApiError(await getErrorMessage(response), response.status);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
