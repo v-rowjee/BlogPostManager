@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 
 // Public pages
 import LoginPage from "@/features/auth/pages/LoginPage";
@@ -22,7 +22,7 @@ export function AppRoutes() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<BlogPage />} />
-        <Route path="/explore" element={<BlogPage />} />
+        <Route path="/explore" element={<Navigate to="/" replace />} />
         <Route path="/posts/:id" element={<BlogPostPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />

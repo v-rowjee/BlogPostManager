@@ -8,11 +8,17 @@ interface BlogState {
   currentPost: BlogPostDto | null;
   loading: boolean;
   loadingMore: boolean;
+  hasLoadedPage: boolean;
   totalPosts: number;
   hasMorePosts: boolean;
   error: string | null;
   fetchPosts: () => Promise<void>;
-  fetchPostPage: (skip: number, take: number) => Promise<void>;
+  fetchPostPage: (
+    skip: number,
+    take: number,
+    search: string,
+    sort: "latest" | "oldest",
+  ) => Promise<void>;
   fetchPostById: (id: string) => Promise<Error | null>;
   createPost: (data: BlogPostRequest) => Promise<BlogPostDto>;
   updatePost: (id: string, data: BlogPostRequest) => Promise<BlogPostDto>;
@@ -30,11 +36,14 @@ const getToken = () => {
   return token;
 };
 
+let latestPageRequest = 0;
+
 export const useBlogStore = create<BlogState>((set) => ({
   posts: [],
   currentPost: null,
   loading: true,
   loadingMore: false,
+  hasLoadedPage: false,
   totalPosts: 0,
   hasMorePosts: false,
   error: null,
@@ -51,31 +60,34 @@ export const useBlogStore = create<BlogState>((set) => ({
     }
   },
 
-  fetchPostPage: async (skip, take) => {
+  fetchPostPage: async (skip, take, search, sort) => {
+    const requestId = ++latestPageRequest;
     const isFirstPage = skip === 0;
     set({
       ...(isFirstPage
         ? {
             loading: true,
-            posts: [],
-            totalPosts: 0,
-            hasMorePosts: false,
             loadingMore: false,
           }
         : { loadingMore: true }),
       error: null,
     });
     try {
-      const page = await blogService.getPage(skip, take);
+      const page = await blogService.getPage(skip, take, search, sort);
+      if (requestId !== latestPageRequest) return;
       set((state) => ({
         posts: isFirstPage ? page.items : [...state.posts, ...page.items],
         totalPosts: page.totalCount,
         hasMorePosts: page.hasMore,
       }));
     } catch (error) {
-      set({ error: getErrorMessage(error) });
+      if (requestId === latestPageRequest) {
+        set({ error: getErrorMessage(error) });
+      }
     } finally {
-      set({ loading: false, loadingMore: false });
+      if (requestId === latestPageRequest) {
+        set({ loading: false, loadingMore: false, hasLoadedPage: true });
+      }
     }
   },
 

@@ -26,14 +26,30 @@ public class BlogPostRepository : IBlogPostRepository
 
     public async Task<(IReadOnlyList<BlogPost> Posts, int TotalCount)> GetPageAsync(
         int skip,
-        int take)
+        int take,
+        string? searchTerm,
+        bool oldestFirst)
     {
-        var totalCount = await _context.BlogPosts.CountAsync();
-        var posts = await _context.BlogPosts
+        IQueryable<BlogPost> query = _context.BlogPosts
             .Include(post => post.User)
-            .AsNoTracking()
-            .OrderByDescending(post => post.CreatedAt)
-            .ThenByDescending(post => post.Id)
+            .AsNoTracking();
+
+        var normalizedSearch = searchTerm?.Trim().ToLowerInvariant();
+        if (!string.IsNullOrEmpty(normalizedSearch))
+        {
+            query = query.Where(post =>
+                post.Title.ToLower().Contains(normalizedSearch) ||
+                post.Content.ToLower().Contains(normalizedSearch) ||
+                (post.User != null &&
+                 post.User.FirstName.ToLower().Contains(normalizedSearch)));
+        }
+
+        var totalCount = await query.CountAsync();
+        var orderedQuery = oldestFirst
+            ? query.OrderBy(post => post.CreatedAt).ThenBy(post => post.Id)
+            : query.OrderByDescending(post => post.CreatedAt)
+                .ThenByDescending(post => post.Id);
+        var posts = await orderedQuery
             .Skip(skip)
             .Take(take)
             .ToListAsync();

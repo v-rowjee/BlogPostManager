@@ -20,6 +20,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -53,6 +54,7 @@ export default function MyPostsPage() {
   const navigate = useNavigate();
 
   const [search, setSearch] = useState("");
+  const debouncedSearch = useDebounce(search, 300);
   const [sort, setSort] = useState<SortOption>("latest");
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [deleteDialogPostId, setDeleteDialogPostId] = useState<string | null>(
@@ -69,7 +71,7 @@ export default function MyPostsPage() {
   );
 
   const filteredPosts = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = debouncedSearch.trim().toLowerCase();
 
     return [...myPosts]
       .filter(
@@ -83,7 +85,7 @@ export default function MyPostsPage() {
         const dateB = new Date(b.createdAt).getTime();
         return sort === "latest" ? dateB - dateA : dateA - dateB;
       });
-  }, [myPosts, search, sort]);
+  }, [myPosts, debouncedSearch, sort]);
 
   const handleDelete = async () => {
     if (!deleteDialogPostId) return;

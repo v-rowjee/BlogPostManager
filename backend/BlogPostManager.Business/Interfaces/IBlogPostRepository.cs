@@ -9,7 +9,9 @@ public interface IBlogPostRepository
 
     Task<(IReadOnlyList<BlogPost> Posts, int TotalCount)> GetPageAsync(
         int skip,
-        int take);
+        int take,
+        string? searchTerm,
+        bool oldestFirst);
 
     Task<BlogPost?> GetByIdAsync(Guid id);
 

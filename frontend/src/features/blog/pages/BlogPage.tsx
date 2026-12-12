@@ -10,7 +10,7 @@ import {
 import { Markdown } from "@tiptap/markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
@@ -23,6 +23,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { BlogFeedSkeleton } from "@/features/blog/components/BlogSkeletons";
+import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -77,6 +78,7 @@ export default function BlogPage() {
   const posts = useBlogStore((state) => state.posts);
   const loading = useBlogStore((state) => state.loading);
   const loadingMore = useBlogStore((state) => state.loadingMore);
+  const hasLoadedPage = useBlogStore((state) => state.hasLoadedPage);
   const totalPosts = useBlogStore((state) => state.totalPosts);
   const hasMorePosts = useBlogStore((state) => state.hasMorePosts);
   const error = useBlogStore((state) => state.error);
@@ -89,29 +91,13 @@ export default function BlogPage() {
   const [sort, setSort] = useState<SortOption>("latest");
 
   const navigate = useNavigate();
+  const searchTerm = useDebounce(search, 300).trim();
+  const showInitialSkeleton =
+    loading && !hasLoadedPage && posts.length === 0;
 
   useEffect(() => {
-    void fetchPostPage(0, POSTS_PER_PAGE);
-  }, [fetchPostPage]);
-
-  const filteredPosts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return [...posts]
-      .filter(
-        (post) =>
-          !query ||
-          post.title.toLowerCase().includes(query) ||
-          post.content.toLowerCase().includes(query) ||
-          post.author.toLowerCase().includes(query),
-      )
-      .sort((a, b) => {
-        const dateA = new Date(a.createdAt).getTime();
-        const dateB = new Date(b.createdAt).getTime();
-
-        return sort === "latest" ? dateB - dateA : dateA - dateB;
-      });
-  }, [posts, search, sort]);
+    void fetchPostPage(0, POSTS_PER_PAGE, searchTerm, sort);
+  }, [fetchPostPage, searchTerm, sort]);
 
   const formatDate = (date: string) =>
     new Intl.DateTimeFormat("en-GB", {
@@ -138,12 +124,6 @@ export default function BlogPage() {
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-
-            <span className="text-sm text-slate-500">
-              {isAuthenticated
-                ? `Welcome back, ${user?.firstName ?? ""}`
-                : "Your daily dose of inspiration"}
-            </span>
           </div>
 
           {isAuthenticated ? (
@@ -244,7 +224,11 @@ export default function BlogPage() {
             </section>
 
             {/* Blog feed */}
-            <section id="posts" className="scroll-mt-20">
+            <section
+              id="posts"
+              className="scroll-mt-20"
+              aria-busy={loading || loadingMore}
+            >
               <div className="mb-8 flex items-end justify-between">
                 <div>
                   <h2 className="text-xl font-semibold tracking-tight text-slate-900">
@@ -252,25 +236,33 @@ export default function BlogPage() {
                   </h2>
 
                   <div className="mt-1 text-xs text-slate-500">
-                    {loading ? (
+                    {showInitialSkeleton ? (
                       <Skeleton
                         className="h-3 w-20 bg-sky-200"
                         aria-label="Loading story count"
                       />
                     ) : (
-                      `Showing ${filteredPosts.length} of ${totalPosts} ${totalPosts === 1 ? "story" : "stories"}`
+                      <>
+                        Showing {posts.length} of {totalPosts}{" "}
+                        {totalPosts === 1 ? "story" : "stories"}
+                        {loading && !showInitialSkeleton && (
+                          <span className="ml-2 text-sky-700" role="status">
+                            Updating results...
+                          </span>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
               </div>
 
-              {loading && <BlogFeedSkeleton />}
+              {showInitialSkeleton && <BlogFeedSkeleton />}
 
               {!loading && error && posts.length === 0 && (
                 <div className="py-8 text-sm text-red-700">{error}</div>
               )}
 
-              {!loading && !error && filteredPosts.length === 0 && (
+              {!loading && !error && posts.length === 0 && (
                 <div className="py-16 text-center">
                   <Search className="mx-auto mb-4 size-7 text-sky-700" />
 
@@ -294,9 +286,9 @@ export default function BlogPage() {
                 </div>
               )}
 
-              {!loading && filteredPosts.length > 0 && (
+              {posts.length > 0 && (
                 <div>
-                  {filteredPosts.map((post, index) => (
+                  {posts.map((post, index) => (
                     <article key={post.id} className="py-8 first:pt-0">
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
                         <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
@@ -336,7 +328,7 @@ export default function BlogPage() {
                         <ArrowUpRight className="size-4" />
                       </Link>
 
-                      {index !== filteredPosts.length - 1 && (
+                      {index !== posts.length - 1 && (
                         <div className="mt-8 border-b border-sky-200/70" />
                       )}
                     </article>
@@ -357,7 +349,12 @@ export default function BlogPage() {
                     className="border-sky-200 bg-white"
                     disabled={loadingMore}
                     onClick={() =>
-                      void fetchPostPage(posts.length, POSTS_PER_PAGE)
+                      void fetchPostPage(
+                        posts.length,
+                        POSTS_PER_PAGE,
+                        searchTerm,
+                        sort,
+                      )
                     }
                   >
                     {loadingMore ? "Loading..." : "Show more"}

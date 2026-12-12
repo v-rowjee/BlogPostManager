@@ -47,10 +47,10 @@ public class BlogPostsControllerTests
             TotalCount = 11,
             HasMore = true
         };
-        _service.Setup(service => service.GetPageAsync(10, 10))
+        _service.Setup(service => service.GetPageAsync(10, 10, "topic", true))
             .ReturnsAsync(page);
 
-        var response = await _controller.GetPage(10, 10);
+        var response = await _controller.GetPage(10, 10, "topic", "oldest");
 
         var ok = Assert.IsType<OkObjectResult>(response.Result);
         Assert.Same(page, ok.Value);
@@ -68,7 +68,26 @@ public class BlogPostsControllerTests
 
         Assert.IsType<BadRequestObjectResult>(response.Result);
         _service.Verify(
-            service => service.GetPageAsync(It.IsAny<int>(), It.IsAny<int>()),
+            service => service.GetPageAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GetPage_WithInvalidSort_ReturnsBadRequest()
+    {
+        var response = await _controller.GetPage(0, 10, null, "random");
+
+        Assert.IsType<BadRequestObjectResult>(response.Result);
+        _service.Verify(
+            service => service.GetPageAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<string?>(),
+                It.IsAny<bool>()),
             Times.Never);
     }
 

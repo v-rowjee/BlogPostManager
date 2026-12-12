@@ -100,6 +100,19 @@ test("redirects signed-out visitors from protected pages to login", async ({ pag
   ).toBeVisible();
 });
 
+test("redirects the old explore path to home", async ({ page }) => {
+  await page.route("**/api/BlogPosts**", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto("/explore");
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Explore" })).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "Explore stories." }),
+  ).toBeVisible();
+});
+
 test("shows a not found page with a button back to home", async ({ page }) => {
   await page.route("**/api/BlogPosts**", (route) =>
     route.fulfill({ json: [] }),

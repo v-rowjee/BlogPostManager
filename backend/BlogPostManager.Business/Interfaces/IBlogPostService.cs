@@ -7,7 +7,11 @@ public interface IBlogPostService
 {
     Task<IReadOnlyList<BlogPostDto>> GetAllAsync();
 
-    Task<BlogPostPageDto> GetPageAsync(int skip, int take);
+    Task<BlogPostPageDto> GetPageAsync(
+        int skip,
+        int take,
+        string? searchTerm,
+        bool oldestFirst);
 
     Task<BlogPostDto?> GetByIdAsync(Guid id);
 

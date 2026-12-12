@@ -7,8 +7,15 @@ import { apiRequest } from "@/services/api";
 
 export const blogService = {
   getAll: () => apiRequest<BlogPostDto[]>("/BlogPosts"),
-  getPage: (skip: number, take: number) =>
-    apiRequest<BlogPostPageDto>(`/BlogPosts/page?skip=${skip}&take=${take}`),
+  getPage: (skip: number, take: number, search: string, sort: "latest" | "oldest") => {
+    const params = new URLSearchParams({
+      skip: String(skip),
+      take: String(take),
+      search,
+      sort,
+    });
+    return apiRequest<BlogPostPageDto>(`/BlogPosts/page?${params}`);
+  },
   getById: (id: string) =>
     apiRequest<BlogPostDto>(`/BlogPosts/${encodeURIComponent(id)}`),
   create: (data: BlogPostRequest, token: string) =>

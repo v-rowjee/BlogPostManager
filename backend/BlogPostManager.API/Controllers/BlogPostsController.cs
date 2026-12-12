@@ -35,7 +35,9 @@ public class BlogPostsController : ControllerBase
     [HttpGet("page")]
     public async Task<ActionResult<BlogPostPageDto>> GetPage(
         [FromQuery] int skip = 0,
-        [FromQuery] int take = 10)
+        [FromQuery] int take = 10,
+        [FromQuery] string? search = null,
+        [FromQuery] string sort = "latest")
     {
         if (skip < 0 || take is < 1 or > 100)
         {
@@ -45,7 +47,20 @@ public class BlogPostsController : ControllerBase
             });
         }
 
-        var page = await _blogPostService.GetPageAsync(skip, take);
+        var oldestFirst = sort.Equals("oldest", StringComparison.OrdinalIgnoreCase);
+        if (!oldestFirst && !sort.Equals("latest", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                message = "Sort must be either latest or oldest."
+            });
+        }
+
+        var page = await _blogPostService.GetPageAsync(
+            skip,
+            take,
+            search,
+            oldestFirst);
 
         return Ok(page);
     }

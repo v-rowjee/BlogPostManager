@@ -1,6 +1,5 @@
 import {
   BookOpen,
-  Compass,
   House,
   LogIn,
   LogOut,
@@ -38,7 +37,6 @@ export default function AppSidebar() {
 
   const discoverItems = [
     { title: "Home", url: "/", icon: House },
-    { title: "Explore", url: "/explore", icon: Compass },
   ];
 
   const accountItems = isAuthenticated
