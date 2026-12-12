@@ -1,0 +1,154 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const postId = "d9814d8c-fb33-4a14-9e3f-76f50d7f6051";
+const userId = "test-user-1";
+
+interface Post {
+  id: string;
+  title: string;
+  content: string;
+  author: string;
+  userId: string;
+  createdAt: string;
+  updatedAt: string | null;
+}
+
+const makePost = (overrides: Partial<Post> = {}): Post => ({
+  id: postId,
+  title: "Existing story",
+  content: "An existing story with enough content.",
+  author: "Test Author",
+  userId,
+  createdAt: "2026-01-15T12:00:00Z",
+  updatedAt: null,
+  ...overrides,
+});
+
+async function setUpApi(page: Page, initialPosts: Post[] = []) {
+  let posts = initialPosts;
+
+  await page.route("**/api/auth/login", (route) =>
+    route.fulfill({
+      json: {
+        userId,
+        firstName: "Test",
+        lastName: "Author",
+        email: "author@example.com",
+        token: "test-access-token",
+        refreshToken: "test-refresh-token",
+        expiresAt: "2030-01-01T00:00:00Z",
+        refreshTokenExpiresAt: "2030-02-01T00:00:00Z",
+      },
+    }),
+  );
+
+  await page.route("**/api/BlogPosts**", async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+
+    if (request.method() === "GET" && path === "/api/BlogPosts") {
+      return route.fulfill({ json: posts });
+    }
+
+    if (request.method() === "POST" && path === "/api/BlogPosts") {
+      expect(request.headers().authorization).toBe("Bearer test-access-token");
+      const body = request.postDataJSON() as Pick<Post, "title" | "content">;
+      const created = makePost(body);
+      posts = [created, ...posts];
+      return route.fulfill({ status: 201, json: created });
+    }
+
+    if (path === `/api/BlogPosts/${postId}` && request.method() === "GET") {
+      const post = posts.find((item) => item.id === postId);
+      return post
+        ? route.fulfill({ json: post })
+        : route.fulfill({ status: 404, json: { title: "Not Found" } });
+    }
+
+    if (path === `/api/BlogPosts/${postId}` && request.method() === "PUT") {
+      expect(request.headers().authorization).toBe("Bearer test-access-token");
+      const body = request.postDataJSON() as Pick<Post, "title" | "content">;
+      const updated = makePost({ ...body, updatedAt: "2026-01-16T12:00:00Z" });
+      posts = posts.map((post) => (post.id === postId ? updated : post));
+      return route.fulfill({ json: updated });
+    }
+
+    if (path === `/api/BlogPosts/${postId}` && request.method() === "DELETE") {
+      expect(request.headers().authorization).toBe("Bearer test-access-token");
+      posts = posts.filter((post) => post.id !== postId);
+      return route.fulfill({ status: 204 });
+    }
+
+    return route.fulfill({ status: 404, json: { title: "Not Found" } });
+  });
+}
+
+async function logIn(page: Page) {
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("author@example.com");
+  await page.getByRole("textbox", { name: "Password" }).fill("TestPassword1!");
+  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
+test("redirects signed-out visitors from protected pages to login", async ({ page }) => {
+  await page.goto("/my-posts");
+
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(
+    page.getByRole("heading", { name: "Log in to your account" }),
+  ).toBeVisible();
+});
+
+test("shows a not found page with a button back to home", async ({ page }) => {
+  await page.route("**/api/BlogPosts**", (route) =>
+    route.fulfill({ json: [] }),
+  );
+  await page.goto("/this-page-does-not-exist");
+
+  await expect(
+    page.getByRole("heading", { name: "Looks like you're lost." }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Back to home" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByRole("heading", { name: "Explore stories." }),
+  ).toBeVisible();
+});
+
+test("logs in, publishes a story, and displays its public page", async ({ page }) => {
+  await setUpApi(page);
+  await logIn(page);
+  await page.goto("/posts/create");
+
+  await page.getByRole("textbox", { name: "Story title" }).fill("A first story");
+  await page.getByLabel("Story content").fill("This is the first story, with enough words.");
+  await page.getByRole("button", { name: "Publish" }).click();
+
+  await expect(page).toHaveURL(new RegExp(`/posts/${postId}$`));
+  await expect(page.getByRole("heading", { name: "A first story" })).toBeVisible();
+  await expect(page.getByText("This is the first story, with enough words.")).toBeVisible();
+});
+
+test("edits and deletes an owned story", async ({ page }) => {
+  await setUpApi(page, [makePost()]);
+  await logIn(page);
+  await page.goto(`/posts/${postId}`);
+
+  await expect(page.getByRole("heading", { name: "Existing story" })).toBeVisible();
+  await page.getByRole("button", { name: "Edit post" }).click();
+  await expect(page.getByRole("textbox", { name: "Story title" })).toHaveValue(
+    "Existing story",
+  );
+  await page.getByRole("textbox", { name: "Story title" }).fill("Updated story");
+  await page.getByLabel("Story content").fill("Updated story content is long enough.");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Updated story" })).toBeVisible();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Delete post" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("Updated story")).toHaveCount(0);
+});

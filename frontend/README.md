@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## End-to-end tests
+
+Install the Playwright Chromium browser once with `npx playwright install chromium`, then run `npm run test:e2e`. Playwright starts the Vite development server and stubs the API so the browser tests do not require a running backend.

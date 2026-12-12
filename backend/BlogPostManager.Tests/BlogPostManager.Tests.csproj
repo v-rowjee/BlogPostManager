@@ -20,6 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BlogPostManager.API\BlogPostManager.API.csproj" />
     <ProjectReference Include="..\BlogPostManager.Business\BlogPostManager.Business.csproj" />
     <ProjectReference Include="..\BlogPostManager.DataAccess\BlogPostManager.DataAccess.csproj" />
   </ItemGroup>
