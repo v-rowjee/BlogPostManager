@@ -1,6 +1,8 @@
 ﻿
+using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
@@ -13,6 +15,9 @@ namespace BlogPostManager.Business.Services;
 
 public class AuthService : IAuthService
 {
+    private const string RefreshTokenProvider = "BlogPostManager";
+    private const string RefreshTokenNamePrefix = "RefreshToken:";
+
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
 
@@ -46,7 +51,7 @@ public class AuthService : IAuthService
         if (!result.Succeeded)
             return null;
 
-        return GenerateToken(user);
+        return await GenerateTokenAsync(user);
     }
 
     public async Task<AuthResponseDto?> LoginAsync(LoginDto dto)
@@ -65,10 +70,85 @@ public class AuthService : IAuthService
         if (!passwordValid)
             return null;
 
-        return GenerateToken(user);
+        return await GenerateTokenAsync(user);
     }
 
-    private AuthResponseDto GenerateToken(ApplicationUser user)
+    public async Task<AuthResponseDto?> RefreshAsync(
+        string userId,
+        string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(userId) ||
+            string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return null;
+        }
+
+        var separatorIndex = refreshToken.IndexOf('.');
+        if (separatorIndex <= 0 ||
+            !Guid.TryParseExact(
+                refreshToken[..separatorIndex],
+                "N",
+                out _))
+        {
+            return null;
+        }
+
+        var user = await _userManager.FindByIdAsync(userId);
+        if (user is null)
+            return null;
+
+        var tokenName = RefreshTokenNamePrefix + refreshToken[..separatorIndex];
+        var storedToken = await _userManager.GetAuthenticationTokenAsync(
+            user,
+            RefreshTokenProvider,
+            tokenName);
+
+        if (storedToken is null)
+            return null;
+
+        var storedSeparatorIndex = storedToken.IndexOf('.');
+        if (storedSeparatorIndex <= 0)
+            return null;
+
+        if (!long.TryParse(
+                storedToken[..storedSeparatorIndex],
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var expiresAtTicks))
+        {
+            return null;
+        }
+
+        if (expiresAtTicks < DateTime.MinValue.Ticks ||
+            expiresAtTicks > DateTime.MaxValue.Ticks)
+        {
+            return null;
+        }
+
+        var storedHash = storedToken[(storedSeparatorIndex + 1)..];
+        if (storedHash.Length != 64 ||
+            storedHash.Any(character => !Uri.IsHexDigit(character)))
+        {
+            return null;
+        }
+
+        var expiresAt = new DateTime(expiresAtTicks, DateTimeKind.Utc);
+        if (expiresAt <= DateTime.UtcNow)
+        {
+            await RemoveRefreshTokenAsync(user, tokenName);
+            return null;
+        }
+
+        var expectedHash = Convert.FromHexString(storedHash);
+        var suppliedHash = SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken));
+        if (!CryptographicOperations.FixedTimeEquals(expectedHash, suppliedHash))
+            return null;
+
+        await RemoveRefreshTokenAsync(user, tokenName);
+        return await GenerateTokenAsync(user);
+    }
+
+    private async Task<AuthResponseDto> GenerateTokenAsync(ApplicationUser user)
     {
         var jwtSettings = _configuration.GetSection("Jwt");
 
@@ -111,14 +191,59 @@ public class AuthService : IAuthService
             expires: expiresAt,
             signingCredentials: credentials);
 
+        var refreshTokenExpirationDays = int.Parse(
+            jwtSettings["RefreshTokenExpirationDays"] ?? "30",
+            CultureInfo.InvariantCulture);
+        var refreshTokenExpiresAt = DateTime.UtcNow
+            .AddDays(refreshTokenExpirationDays);
+        var refreshTokenId = Guid.NewGuid().ToString("N");
+        var tokenSecret = Convert.ToBase64String(
+                RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
+        var refreshToken = $"{refreshTokenId}.{tokenSecret}";
+        var refreshTokenHash = Convert.ToHexString(
+            SHA256.HashData(Encoding.UTF8.GetBytes(refreshToken)));
+
+        var refreshTokenResult = await _userManager.SetAuthenticationTokenAsync(
+            user,
+            RefreshTokenProvider,
+            RefreshTokenNamePrefix + refreshTokenId,
+            $"{refreshTokenExpiresAt.Ticks}.{refreshTokenHash}");
+
+        if (!refreshTokenResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "The refresh token could not be stored.");
+        }
+
         return new AuthResponseDto
         {
             Token = new JwtSecurityTokenHandler().WriteToken(token),
             ExpiresAt = expiresAt,
+            RefreshToken = refreshToken,
+            RefreshTokenExpiresAt = refreshTokenExpiresAt,
             UserId = user.Id,
             FirstName = user.FirstName,
             LastName = user.LastName,
             Email = user.Email!
         };
+    }
+
+    private async Task RemoveRefreshTokenAsync(
+        ApplicationUser user,
+        string tokenName)
+    {
+        var result = await _userManager.RemoveAuthenticationTokenAsync(
+            user,
+            RefreshTokenProvider,
+            tokenName);
+
+        if (!result.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "The refresh token could not be revoked.");
+        }
     }
 }

@@ -70,6 +70,26 @@ public class AuthController : ControllerBase
         return Ok(result);
     }
 
+    [AllowAnonymous]
+    [HttpPost("refresh")]
+    public async Task<ActionResult<AuthResponseDto>> Refresh(
+        [FromBody] RefreshTokenRequestDto dto)
+    {
+        var result = await _authService.RefreshAsync(
+            dto.UserId,
+            dto.RefreshToken);
+
+        if (result is null)
+        {
+            return Unauthorized(new
+            {
+                message = "Refresh token is invalid or expired."
+            });
+        }
+
+        return Ok(result);
+    }
+
     [Authorize]
     [HttpGet("me")]
     public IActionResult GetCurrentUser()

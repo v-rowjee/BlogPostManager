@@ -19,4 +19,6 @@ export interface RegisterRequest extends LoginRequest {
 export interface AuthenticationResponse extends User {
   token: string;
   expiresAt: string;
+  refreshToken: string;
+  refreshTokenExpiresAt: string;
 }
