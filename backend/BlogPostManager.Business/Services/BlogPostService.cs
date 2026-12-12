@@ -2,21 +2,30 @@
 using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
 using BlogPostManager.Business.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace BlogPostManager.Business.Services;
 
 public class BlogPostService : IBlogPostService
 {
     private readonly IBlogPostRepository _repository;
+    private readonly ILogger<BlogPostService> _logger;
 
-    public BlogPostService(IBlogPostRepository repository)
+    public BlogPostService(
+        IBlogPostRepository repository,
+        ILogger<BlogPostService> logger)
     {
         _repository = repository;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<BlogPostDto>> GetAllAsync()
     {
         var posts = await _repository.GetAllAsync();
+
+        _logger.LogDebug(
+            "Retrieved {PostCount} blog posts.",
+            posts.Count);
 
         return posts.Select(MapToDto).ToList();
     }
@@ -25,7 +34,16 @@ public class BlogPostService : IBlogPostService
     {
         var post = await _repository.GetByIdAsync(id);
 
-        return post is null ? null : MapToDto(post);
+        if (post is null)
+        {
+            _logger.LogWarning(
+                "Blog post {PostId} was not found.",
+                id);
+
+            return null;
+        }
+
+        return MapToDto(post);
     }
 
     public async Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto)
@@ -41,6 +59,11 @@ public class BlogPostService : IBlogPostService
 
         var createdPost = await _repository.CreateAsync(post);
 
+        _logger.LogInformation(
+            "Blog post {PostId} created successfully by {Author}.",
+            createdPost.Id,
+            createdPost.Author);
+
         return MapToDto(createdPost);
     }
 
@@ -51,7 +74,13 @@ public class BlogPostService : IBlogPostService
         var existingPost = await _repository.GetByIdAsync(id);
 
         if (existingPost is null)
+        {
+            _logger.LogWarning(
+                "Cannot update blog post {PostId}: post not found.",
+                id);
+
             return null;
+        }
 
         existingPost.Title = dto.Title.Trim();
         existingPost.Content = dto.Content.Trim();
@@ -60,12 +89,40 @@ public class BlogPostService : IBlogPostService
 
         var updatedPost = await _repository.UpdateAsync(existingPost);
 
-        return updatedPost is null ? null : MapToDto(updatedPost);
+        if (updatedPost is null)
+        {
+            _logger.LogWarning(
+                "Blog post {PostId} could not be updated.",
+                id);
+
+            return null;
+        }
+
+        _logger.LogInformation(
+            "Blog post {PostId} updated successfully.",
+            id);
+
+        return MapToDto(updatedPost);
     }
 
-    public Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id)
     {
-        return _repository.DeleteAsync(id);
+        var deleted = await _repository.DeleteAsync(id);
+
+        if (!deleted)
+        {
+            _logger.LogWarning(
+                "Cannot delete blog post {PostId}: post not found.",
+                id);
+
+            return false;
+        }
+
+        _logger.LogInformation(
+            "Blog post {PostId} deleted successfully.",
+            id);
+
+        return true;
     }
 
     private static BlogPostDto MapToDto(BlogPost post)

@@ -21,8 +21,4 @@
     <ProjectReference Include="..\BlogPostManager.DataAccess\BlogPostManager.DataAccess.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Middleware\" />
-  </ItemGroup>
-
 </Project>
