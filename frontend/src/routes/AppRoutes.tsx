@@ -1,11 +1,10 @@
-
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
 // Public pages
-import BlogPage from "@/features/blog/pages/BlogPage";
-import BlogPostPage from "@/features/blog/pages/BlogPostPage";
 import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
+import BlogPage from "@/features/blog/pages/BlogPage";
+import BlogPostPage from "@/features/blog/pages/BlogPostPage";
 
 // Protected pages
 import CreatePostPage from "@/features/blog/pages/CreatePostPage";
