@@ -1,36 +1,10 @@
-
-import {
-  ArrowLeft,
-  Bold,
-  Italic,
-  List,
-  ListOrdered,
-  Quote,
-  Save,
-  Send,
-  ChevronDown,
-  Check,
-} from "lucide-react";
 import { Markdown } from "@tiptap/markdown";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-import AppSidebar from "@/components/layouts/AppSidebar";
-import { Button } from "@/components/ui/button";
-import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import PostEditorPage from "@/features/blog/components/PostEditorPage";
 import { useBlogStore } from "@/stores/blog.store";
 
 const DRAFT_STORAGE_KEY = "folio-create-post-draft";
@@ -44,7 +18,6 @@ interface Draft {
 export default function CreatePostPage() {
   const navigate = useNavigate();
   const createPost = useBlogStore((state) => state.createPost);
-  const editorContentRef = useRef<HTMLDivElement>(null);
 
   const [draft, setDraft] = useState<Draft>(() => {
     try {
@@ -60,6 +33,7 @@ export default function CreatePostPage() {
   const [submitting, setSubmitting] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
+
   const editor = useEditor({
     extensions: editorExtensions,
     content: draft.content,
@@ -90,32 +64,6 @@ export default function CreatePostPage() {
 
     return () => window.clearTimeout(timeout);
   }, [draft]);
-
-  const currentStyle = editor?.isActive("heading", { level: 1 })
-    ? "Heading 1"
-    : editor?.isActive("heading", { level: 2 })
-      ? "Heading 2"
-      : editor?.isActive("heading", { level: 3 })
-        ? "Heading 3"
-        : "Paragraph";
-
-  const setTextStyle = (style: string) => {
-    if (!editor) return;
-
-    switch (style) {
-      case "1":
-        editor.chain().focus().toggleHeading({ level: 1 }).run();
-        break;
-      case "2":
-        editor.chain().focus().toggleHeading({ level: 2 }).run();
-        break;
-      case "3":
-        editor.chain().focus().toggleHeading({ level: 3 }).run();
-        break;
-      default:
-        editor.chain().focus().setParagraph().run();
-    }
-  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -160,208 +108,20 @@ export default function CreatePostPage() {
   };
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "17rem",
-          "--sidebar-width-icon": "4.5rem",
-        } as React.CSSProperties
+    <PostEditorPage
+      formId="create-post-form"
+      title={draft.title}
+      content={draft.content}
+      editor={editor}
+      onTitleChange={(title) =>
+        setDraft((current) => ({ ...current, title }))
       }
-    >
-      <AppSidebar />
-
-      <SidebarInset className="min-w-0 bg-[#f3f8fc]">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-[#f3f8fc]/90 px-4 backdrop-blur-xl sm:px-8">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
-            >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Back</span>
-            </Button>
-
-            <span className="hidden text-xs text-slate-400 sm:flex sm:items-center sm:gap-1.5">
-              <Save className="size-3.5" />
-              {savedAt ? "Draft saved" : "Draft"}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
-            <div className="hidden sm:block">
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
-                    />
-                  }
-                >
-                  {currentStyle}
-                  <ChevronDown className="size-3.5" />
-                </DropdownMenuTrigger>
-
-                <DropdownMenuContent align="start" className="min-w-40">
-                  {[
-                    { label: "Paragraph", value: "paragraph" },
-                    { label: "Heading 1", value: "1" },
-                    { label: "Heading 2", value: "2" },
-                    { label: "Heading 3", value: "3" },
-                  ].map((item) => (
-                    <DropdownMenuItem
-                      key={item.value}
-                      onClick={() => setTextStyle(item.value)}
-                      className="focus:bg-sky-100 focus:text-sky-900"
-                    >
-                      {item.label}
-                      {currentStyle === item.label && (
-                        <Check className="ml-auto size-4" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
-            </div>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => editor?.chain().focus().toggleBold().run()}
-              disabled={!editor}
-              aria-pressed={editor?.isActive("bold") ?? false}
-              className={editor?.isActive("bold") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-              aria-label="Bold"
-            >
-              <Bold />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => editor?.chain().focus().toggleItalic().run()}
-              disabled={!editor}
-              aria-pressed={editor?.isActive("italic") ?? false}
-              className={editor?.isActive("italic") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-              aria-label="Italic"
-            >
-              <Italic />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => editor?.chain().focus().toggleBulletList().run()}
-              disabled={!editor}
-              aria-pressed={editor?.isActive("bulletList") ?? false}
-              className={editor?.isActive("bulletList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-              aria-label="Bullet list"
-            >
-              <List />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-              disabled={!editor}
-              aria-pressed={editor?.isActive("orderedList") ?? false}
-              className={editor?.isActive("orderedList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-              aria-label="Numbered list"
-            >
-              <ListOrdered />
-            </Button>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-              disabled={!editor}
-              aria-pressed={editor?.isActive("blockquote") ?? false}
-              className={editor?.isActive("blockquote") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-              aria-label="Quote"
-            >
-              <Quote />
-            </Button>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100"
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="submit"
-              form="create-post-form"
-              disabled={submitting}
-              className="bg-sky-800 text-white hover:bg-sky-900"
-            >
-              {submitting ? "Publishing..." : "Publish"}
-              {!submitting && <Send className="ml-2 size-4" />}
-            </Button>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12 sm:px-10 lg:pt-6">
-          <form id="create-post-form" onSubmit={handleSubmit} className="flex flex-col">
-            <div className="pb-2">
-              <input
-                id="story-title"
-                value={draft.title}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    title: event.target.value,
-                  }))
-                }
-                placeholder="Untitled"
-                maxLength={200}
-                required
-                aria-label="Story title"
-                className="w-full border-0 bg-transparent p-0 text-4xl font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-5xl"
-              />
-            </div>
-
-            <div
-              ref={editorContentRef}
-              className="order-3 min-h-[500px] text-slate-700"
-            >
-              <EditorContent editor={editor} />
-            </div>
-
-            <ScrollDownButton
-              contentRef={editorContentRef}
-              hasContent={Boolean(draft.content.trim())}
-            />
-
-            {error && (
-              <p
-                role="alert"
-                className="order-4 mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-              >
-                {error}
-              </p>
-            )}
-          </form>
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+      onSubmit={handleSubmit}
+      submitting={submitting}
+      submitLabel="Publish"
+      submittingLabel="Publishing..."
+      statusText={savedAt ? "Draft saved" : "Draft"}
+      error={error}
+    />
   );
 }

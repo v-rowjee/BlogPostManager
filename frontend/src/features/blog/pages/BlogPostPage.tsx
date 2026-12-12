@@ -102,30 +102,52 @@ export default function BlogPostPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-8">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
-            >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Back</span>
-            </Button>
+        <header className="sticky top-0 z-20 flex min-h-12 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-sky-100 bg-[#edf5fa]/90 px-4 py-2 backdrop-blur-xl sm:px-6">
+          <div className="flex w-full min-w-0 items-center gap-3 sm:w-auto sm:flex-1">
+            <div className="flex shrink-0 items-center gap-3">
+              <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => navigate(-1)}
+                className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
+              >
+                <ArrowLeft className="size-4" />
+                <span className="hidden sm:inline">Back</span>
+              </Button>
+            </div>
+            {post && (
+              <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500 sm:flex-nowrap">
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-sky-800 text-xs font-semibold text-white">
+                  {post.author.charAt(0).toUpperCase()}
+                </div>
+                <span className="font-semibold text-slate-800">
+                  {post.author}
+                </span>
+                <span>{formatDate(post.createdAt)}</span>
+                <span aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1">
+                  <Clock3 className="size-3" />
+                  {getReadingTime(post.content)} min read
+                </span>
+                {post.updatedAt && (
+                  <span>· Updated {formatDate(post.updatedAt)}</span>
+                )}
+              </div>
+            )}
           </div>
 
           {isOwner && post && (
-            <div className="flex items-center gap-2">
+            <div className="ml-auto flex shrink-0 items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => navigate(`/posts/${post.id}/edit`)}
                 className="border-sky-200 bg-white text-slate-700 hover:bg-sky-50"
+                aria-label="Edit post"
               >
-                <Edit3 className="mr-2 size-4" />
-                Edit
+                <Edit3 className="size-4 sm:mr-2" />
+                <span className="hidden sm:inline">Edit</span>
               </Button>
               <Button
                 variant="outline"
@@ -133,15 +155,18 @@ export default function BlogPostPage() {
                 onClick={handleDelete}
                 disabled={deleting}
                 className="border-red-200 bg-white text-red-600 hover:bg-red-50"
+                aria-label={deleting ? "Deleting post" : "Delete post"}
               >
-                <Trash2 className="mr-2 size-4" />
-                {deleting ? "Deleting..." : "Delete"}
+                <Trash2 className="size-4 sm:mr-2" />
+                <span className="hidden sm:inline">
+                  {deleting ? "Deleting..." : "Delete"}
+                </span>
               </Button>
             </div>
           )}
         </header>
 
-        <main className="mx-auto w-full max-w-4xl px-5 pb-16 pt-10 sm:px-10 lg:px-12 lg:pt-14">
+        <main className="mx-auto w-full max-w-3xl px-5 pb-12 pt-6 sm:px-8 lg:px-10 lg:pt-8">
           {loading && (
             <div className="rounded-2xl border border-sky-100 bg-white/70 px-6 py-20 text-center text-sm text-slate-500">
               Loading story...
@@ -179,38 +204,10 @@ export default function BlogPostPage() {
 
           {!loading && !error && post && (
             <article ref={articleRef}>
-              <div className="mb-8 border-b border-sky-100 pb-8">
-                <p className="mb-4 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-sky-700">
-                  Folio story
-                </p>
-                <h1 className="max-w-3xl text-4xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-5xl">
+              <div className="border-b border-sky-100">
+                <h1 className="text-3xl font-semibold leading-[1.08] tracking-tight text-slate-950 sm:text-4xl">
                   {post.title}
                 </h1>
-
-                <div className="mt-7 flex items-center gap-3">
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-sky-800 text-sm font-semibold text-white">
-                    {post.author.charAt(0).toUpperCase()}
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800">
-                      {post.author}
-                    </p>
-                    <div className="mt-1 flex items-center gap-2 text-xs text-slate-500">
-                      <span>{formatDate(post.createdAt)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="inline-flex items-center gap-1">
-                        <Clock3 className="size-3" />
-                        {getReadingTime(post.content)} min read
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {post.updatedAt && (
-                  <p className="mt-4 text-xs text-slate-400">
-                    Updated {formatDate(post.updatedAt)}
-                  </p>
-                )}
               </div>
 
               <EditorContent editor={editor} />
