@@ -48,7 +48,7 @@ export const useBlogStore = create<BlogState>((set) => ({
   },
 
   fetchPostById: async (id) => {
-    set({ loading: true, error: null });
+    set({ loading: true, error: null, currentPost: null });
     try {
       const currentPost = await blogService.getById(id);
       set({ currentPost });

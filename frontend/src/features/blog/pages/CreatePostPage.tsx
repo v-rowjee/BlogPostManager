@@ -1,6 +1,5 @@
 
 import {
-  ArrowDown,
   ArrowLeft,
   Bold,
   Italic,
@@ -15,11 +14,12 @@ import {
 import { Markdown } from "@tiptap/markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
+import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +44,7 @@ interface Draft {
 export default function CreatePostPage() {
   const navigate = useNavigate();
   const createPost = useBlogStore((state) => state.createPost);
+  const editorContentRef = useRef<HTMLDivElement>(null);
 
   const [draft, setDraft] = useState<Draft>(() => {
     try {
@@ -59,8 +60,6 @@ export default function CreatePostPage() {
   const [submitting, setSubmitting] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
-  const [hasMoreContentBelow, setHasMoreContentBelow] = useState(false);
-
   const editor = useEditor({
     extensions: editorExtensions,
     content: draft.content,
@@ -91,34 +90,6 @@ export default function CreatePostPage() {
 
     return () => window.clearTimeout(timeout);
   }, [draft]);
-
-  useEffect(() => {
-    const updateContentHint = () => {
-      const lastBlock = editor?.view.dom.lastElementChild;
-      setHasMoreContentBelow(
-        Boolean(
-          draft.content.trim() &&
-            lastBlock &&
-            lastBlock.getBoundingClientRect().bottom > window.innerHeight,
-        ),
-      );
-    };
-
-    window.addEventListener("scroll", updateContentHint, { passive: true });
-    window.addEventListener("resize", updateContentHint);
-    updateContentHint();
-
-    return () => {
-      window.removeEventListener("scroll", updateContentHint);
-      window.removeEventListener("resize", updateContentHint);
-    };
-  }, [draft.content, editor]);
-
-  const words = draft.content.trim()
-    ? draft.content.trim().split(/\s+/).length
-    : 0;
-
-  const readingTime = Math.max(1, Math.ceil(words / 200));
 
   const currentStyle = editor?.isActive("heading", { level: 1 })
     ? "Heading 1"
@@ -220,57 +191,8 @@ export default function CreatePostPage() {
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100"
-            >
-              Cancel
-            </Button>
-
-            <Button
-              type="submit"
-              form="create-post-form"
-              disabled={submitting}
-              className="bg-sky-800 text-white hover:bg-sky-900"
-            >
-              {submitting ? "Publishing..." : "Publish"}
-              {!submitting && <Send className="ml-2 size-4" />}
-            </Button>
-          </div>
-        </header>
-
-        <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12 sm:px-10 lg:pt-16">
-          <form id="create-post-form" onSubmit={handleSubmit}>
-            <div className="mb-8">
-              <p className="mb-4 text-xs font-medium uppercase tracking-[0.18em] text-sky-700">
-                NEW STORY
-              </p>
-
-              <input
-                id="story-title"
-                value={draft.title}
-                onChange={(event) =>
-                  setDraft((current) => ({
-                    ...current,
-                    title: event.target.value,
-                  }))
-                }
-                placeholder="Untitled"
-                maxLength={200}
-                required
-                aria-label="Story title"
-                className="w-full border-0 bg-transparent p-0 text-4xl font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-5xl"
-              />
-
-              <p className="mt-3 text-xs text-slate-400">
-                {draft.title.length}/200 characters
-              </p>
-            </div>
-
-            <div className="sticky top-16 z-10 mb-7 flex w-full flex-wrap items-center gap-1 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm">
+          <div className="flex items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
+            <div className="hidden sm:block">
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={
@@ -278,7 +200,7 @@ export default function CreatePostPage() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="gap-2 text-slate-600 hover:bg-sky-50"
+                      className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
                     />
                   }
                 >
@@ -306,106 +228,133 @@ export default function CreatePostPage() {
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
-
-              <div className="mx-1 h-5 w-px bg-sky-100" />
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-                disabled={!editor}
-                aria-pressed={editor?.isActive("bold") ?? false}
-                className={editor?.isActive("bold") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-                aria-label="Bold"
-              >
-                <Bold />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-                disabled={!editor}
-                aria-pressed={editor?.isActive("italic") ?? false}
-                className={editor?.isActive("italic") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-                aria-label="Italic"
-              >
-                <Italic />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().toggleBulletList().run()}
-                disabled={!editor}
-                aria-pressed={editor?.isActive("bulletList") ?? false}
-                className={editor?.isActive("bulletList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-                aria-label="Bullet list"
-              >
-                <List />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-                disabled={!editor}
-                aria-pressed={editor?.isActive("orderedList") ?? false}
-                className={editor?.isActive("orderedList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-                aria-label="Numbered list"
-              >
-                <ListOrdered />
-              </Button>
-
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-                disabled={!editor}
-                aria-pressed={editor?.isActive("blockquote") ?? false}
-                className={editor?.isActive("blockquote") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
-                aria-label="Quote"
-              >
-                <Quote />
-              </Button>
-
-              <span className="ml-auto px-2 text-xs text-slate-400">
-                {words} words · {readingTime} min read
-              </span>
+              <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
             </div>
 
-            <EditorContent
-              editor={editor}
-              className="min-h-[500px] text-slate-700"
-            />
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => editor?.chain().focus().toggleBold().run()}
+              disabled={!editor}
+              aria-pressed={editor?.isActive("bold") ?? false}
+              className={editor?.isActive("bold") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
+              aria-label="Bold"
+            >
+              <Bold />
+            </Button>
 
-            {hasMoreContentBelow && (
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="Scroll down to see more text"
-                onClick={() =>
-                  window.scrollBy({
-                    top: window.innerHeight * 0.75,
-                    behavior: "smooth",
-                  })
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => editor?.chain().focus().toggleItalic().run()}
+              disabled={!editor}
+              aria-pressed={editor?.isActive("italic") ?? false}
+              className={editor?.isActive("italic") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
+              aria-label="Italic"
+            >
+              <Italic />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => editor?.chain().focus().toggleBulletList().run()}
+              disabled={!editor}
+              aria-pressed={editor?.isActive("bulletList") ?? false}
+              className={editor?.isActive("bulletList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
+              aria-label="Bullet list"
+            >
+              <List />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => editor?.chain().focus().toggleOrderedList().run()}
+              disabled={!editor}
+              aria-pressed={editor?.isActive("orderedList") ?? false}
+              className={editor?.isActive("orderedList") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
+              aria-label="Numbered list"
+            >
+              <ListOrdered />
+            </Button>
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => editor?.chain().focus().toggleBlockquote().run()}
+              disabled={!editor}
+              aria-pressed={editor?.isActive("blockquote") ?? false}
+              className={editor?.isActive("blockquote") ? "bg-sky-100 text-sky-900" : "text-slate-500 hover:bg-sky-50"}
+              aria-label="Quote"
+            >
+              <Quote />
+            </Button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => navigate(-1)}
+              className="text-slate-500 hover:bg-sky-100"
+            >
+              Cancel
+            </Button>
+
+            <Button
+              type="submit"
+              form="create-post-form"
+              disabled={submitting}
+              className="bg-sky-800 text-white hover:bg-sky-900"
+            >
+              {submitting ? "Publishing..." : "Publish"}
+              {!submitting && <Send className="ml-2 size-4" />}
+            </Button>
+          </div>
+        </header>
+
+        <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12 sm:px-10 lg:pt-6">
+          <form id="create-post-form" onSubmit={handleSubmit} className="flex flex-col">
+            <div className="pb-2">
+              <input
+                id="story-title"
+                value={draft.title}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    title: event.target.value,
+                  }))
                 }
-                className="fixed bottom-6 right-6 z-30 size-11 rounded-xl border-sky-200 bg-white/95 text-sky-800 shadow-lg backdrop-blur hover:bg-sky-50"
-              >
-                <ArrowDown className="size-5" />
-              </Button>
-            )}
+                placeholder="Untitled"
+                maxLength={200}
+                required
+                aria-label="Story title"
+                className="w-full border-0 bg-transparent p-0 text-4xl font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-5xl"
+              />
+            </div>
+
+            <div
+              ref={editorContentRef}
+              className="order-3 min-h-[500px] text-slate-700"
+            >
+              <EditorContent editor={editor} />
+            </div>
+
+            <ScrollDownButton
+              contentRef={editorContentRef}
+              hasContent={Boolean(draft.content.trim())}
+            />
 
             {error && (
               <p
                 role="alert"
-                className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+                className="order-4 mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
               >
                 {error}
               </p>
