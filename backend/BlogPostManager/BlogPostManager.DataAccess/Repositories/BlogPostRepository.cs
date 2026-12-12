@@ -1,0 +1,74 @@
+﻿
+using BlogPostManager.Business.Entities;
+using BlogPostManager.Business.Interfaces;
+using BlogPostManager.DataAccess.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace BlogPostManager.DataAccess.Repositories;
+
+public class BlogPostRepository : IBlogPostRepository
+{
+    private readonly AppDbContext _context;
+
+    public BlogPostRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<IReadOnlyList<BlogPost>> GetAllAsync()
+    {
+        return await _context.BlogPosts
+            .AsNoTracking()
+            .OrderByDescending(post => post.CreatedAt)
+            .ToListAsync();
+    }
+
+    public async Task<BlogPost?> GetByIdAsync(Guid id)
+    {
+        return await _context.BlogPosts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(post => post.Id == id);
+    }
+
+    public async Task<BlogPost> CreateAsync(BlogPost blogPost)
+    {
+        _context.BlogPosts.Add(blogPost);
+
+        await _context.SaveChangesAsync();
+
+        return blogPost;
+    }
+
+    public async Task<BlogPost?> UpdateAsync(BlogPost blogPost)
+    {
+        var existingPost = await _context.BlogPosts
+            .FirstOrDefaultAsync(post => post.Id == blogPost.Id);
+
+        if (existingPost is null)
+            return null;
+
+        existingPost.Title = blogPost.Title;
+        existingPost.Content = blogPost.Content;
+        existingPost.Author = blogPost.Author;
+        existingPost.UpdatedAt = blogPost.UpdatedAt;
+
+        await _context.SaveChangesAsync();
+
+        return existingPost;
+    }
+
+    public async Task<bool> DeleteAsync(Guid id)
+    {
+        var post = await _context.BlogPosts
+            .FirstOrDefaultAsync(post => post.Id == id);
+
+        if (post is null)
+            return false;
+
+        _context.BlogPosts.Remove(post);
+
+        await _context.SaveChangesAsync();
+
+        return true;
+    }
+}

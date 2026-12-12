@@ -1,0 +1,6 @@
+@BlogPostManager.API_HostAddress = http://localhost:5015
+
+GET {{BlogPostManager.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
