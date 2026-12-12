@@ -11,6 +11,8 @@ public class BlogPostDto
 
     public string Author { get; set; } = string.Empty;
 
+    public string? UserId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 
     public DateTimeOffset? UpdatedAt { get; set; }

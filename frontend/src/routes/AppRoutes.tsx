@@ -3,12 +3,14 @@ import { BrowserRouter, Route, Routes } from "react-router-dom";
 // Public pages
 import LoginPage from "@/features/auth/pages/LoginPage";
 import RegisterPage from "@/features/auth/pages/RegisterPage";
+import ProfilePage from "@/features/auth/pages/ProfilePage";
 import BlogPage from "@/features/blog/pages/BlogPage";
 import BlogPostPage from "@/features/blog/pages/BlogPostPage";
 
 // Protected pages
 import CreatePostPage from "@/features/blog/pages/CreatePostPage";
 import EditPostPage from "@/features/blog/pages/EditPostPage";
+import MyPostsPage from "@/features/blog/pages/MyPostsPage";
 
 // Shared components
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
@@ -28,6 +30,8 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/posts/create" element={<CreatePostPage />} />
           <Route path="/posts/:id/edit" element={<EditPostPage />} />
+          <Route path="/my-posts" element={<MyPostsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
         </Route>
 
         {/* Fallback */}
