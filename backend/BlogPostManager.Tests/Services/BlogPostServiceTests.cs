@@ -30,22 +30,8 @@ public class BlogPostServiceTests
         // Arrange
         var posts = new List<BlogPost>
         {
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Title = "First post",
-                Content = "First content",
-                User = new ApplicationUser { FirstName = "Ved" },
-                CreatedAt = DateTimeOffset.UtcNow
-            },
-            new()
-            {
-                Id = Guid.NewGuid(),
-                Title = "Second post",
-                Content = "Second content",
-                User = new ApplicationUser { FirstName = "John" },
-                CreatedAt = DateTimeOffset.UtcNow
-            }
+            CreatePost("First post", "First content", "user-1", "Ved"),
+            CreatePost("Second post", "Second content", "user-2", "John")
         };
 
         _repositoryMock
@@ -67,27 +53,22 @@ public class BlogPostServiceTests
     public async Task GetByIdAsync_WhenPostExists_ReturnsPost()
     {
         // Arrange
-        var id = Guid.NewGuid();
-
-        var post = new BlogPost
-        {
-            Id = id,
-            Title = "Test post",
-            Content = "Test content",
-            User = new ApplicationUser { FirstName = "Ved" },
-            CreatedAt = DateTimeOffset.UtcNow
-        };
+        var post = CreatePost(
+            "Test post",
+            "Test content",
+            "user-1",
+            "Ved");
 
         _repositoryMock
-            .Setup(repo => repo.GetByIdAsync(id))
+            .Setup(repo => repo.GetByIdAsync(post.Id))
             .ReturnsAsync(post);
 
         // Act
-        var result = await _service.GetByIdAsync(id);
+        var result = await _service.GetByIdAsync(post.Id);
 
         // Assert
         Assert.NotNull(result);
-        Assert.Equal(id, result.Id);
+        Assert.Equal(post.Id, result.Id);
         Assert.Equal("Test post", result.Title);
         Assert.Equal("Ved", result.Author);
     }
@@ -110,10 +91,17 @@ public class BlogPostServiceTests
     }
 
     [Fact]
-    public async Task CreateAsync_CreatesBlogPost()
+    public async Task CreateAsync_AssignsUserIdAndCreatesPost()
     {
         // Arrange
-        var user = new ApplicationUser { FirstName = "Ved" };
+        const string userId = "user-1";
+
+        var user = new ApplicationUser
+        {
+            Id = userId,
+            FirstName = "Ved",
+            LastName = "Rowjee"
+        };
 
         var dto = new CreateBlogPostDto
         {
@@ -121,19 +109,25 @@ public class BlogPostServiceTests
             Content = "  This is test content.  "
         };
 
+        BlogPost? capturedPost = null;
+
         _repositoryMock
             .Setup(repo => repo.CreateAsync(It.IsAny<BlogPost>()))
             .ReturnsAsync((BlogPost post) =>
             {
+                capturedPost = post;
                 post.User = user;
                 return post;
             });
 
         // Act
-        var result = await _service.CreateAsync(dto);
+        var result = await _service.CreateAsync(dto, userId);
 
         // Assert
-        Assert.NotEqual(Guid.Empty, result.Id);
+        Assert.NotNull(capturedPost);
+        Assert.NotEqual(Guid.Empty, capturedPost.Id);
+        Assert.Equal(userId, capturedPost.UserId);
+
         Assert.Equal("Test post", result.Title);
         Assert.Equal("This is test content.", result.Content);
         Assert.Equal("Ved", result.Author);
@@ -145,19 +139,37 @@ public class BlogPostServiceTests
     }
 
     [Fact]
-    public async Task UpdateAsync_WhenPostExists_UpdatesBlogPost()
+    public async Task CreateAsync_WhenUserIsMissing_MapsAuthorAsUnknown()
     {
         // Arrange
-        var id = Guid.NewGuid();
-
-        var existingPost = new BlogPost
+        var dto = new CreateBlogPostDto
         {
-            Id = id,
-            Title = "Old title",
-            Content = "Old content",
-            User = new ApplicationUser { FirstName = "Ved" },
-            CreatedAt = DateTimeOffset.UtcNow
+            Title = "Test post",
+            Content = "This is test content."
         };
+
+        _repositoryMock
+            .Setup(repo => repo.CreateAsync(It.IsAny<BlogPost>()))
+            .ReturnsAsync((BlogPost post) => post);
+
+        // Act
+        var result = await _service.CreateAsync(dto, "user-1");
+
+        // Assert
+        Assert.Equal("Unknown", result.Author);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenPostBelongsToUser_UpdatesPost()
+    {
+        // Arrange
+        const string userId = "user-1";
+
+        var post = CreatePost(
+            "Old title",
+            "Old content",
+            userId,
+            "Ved");
 
         var dto = new UpdateBlogPostDto
         {
@@ -166,15 +178,17 @@ public class BlogPostServiceTests
         };
 
         _repositoryMock
-            .Setup(repo => repo.GetByIdAsync(id))
-            .ReturnsAsync(existingPost);
+            .Setup(repo => repo.GetByIdForUserAsync(post.Id, userId))
+            .ReturnsAsync(post);
 
         _repositoryMock
-            .Setup(repo => repo.UpdateAsync(It.IsAny<BlogPost>()))
-            .ReturnsAsync((BlogPost post) => post);
+            .Setup(repo => repo.UpdateAsync(
+                It.IsAny<BlogPost>(),
+                userId))
+            .ReturnsAsync((BlogPost updatedPost, string _) => updatedPost);
 
         // Act
-        var result = await _service.UpdateAsync(id, dto);
+        var result = await _service.UpdateAsync(post.Id, dto, userId);
 
         // Assert
         Assert.NotNull(result);
@@ -184,15 +198,18 @@ public class BlogPostServiceTests
         Assert.NotNull(result.UpdatedAt);
 
         _repositoryMock.Verify(
-            repo => repo.UpdateAsync(It.IsAny<BlogPost>()),
+            repo => repo.UpdateAsync(
+                It.IsAny<BlogPost>(),
+                userId),
             Times.Once);
     }
 
     [Fact]
-    public async Task UpdateAsync_WhenPostDoesNotExist_ReturnsNull()
+    public async Task UpdateAsync_WhenPostDoesNotBelongToUser_ReturnsNull()
     {
         // Arrange
         var id = Guid.NewGuid();
+        const string userId = "user-2";
 
         var dto = new UpdateBlogPostDto
         {
@@ -201,38 +218,84 @@ public class BlogPostServiceTests
         };
 
         _repositoryMock
-            .Setup(repo => repo.GetByIdAsync(id))
+            .Setup(repo => repo.GetByIdForUserAsync(id, userId))
             .ReturnsAsync((BlogPost?)null);
 
         // Act
-        var result = await _service.UpdateAsync(id, dto);
+        var result = await _service.UpdateAsync(id, dto, userId);
 
         // Assert
         Assert.Null(result);
 
         _repositoryMock.Verify(
-            repo => repo.UpdateAsync(It.IsAny<BlogPost>()),
+            repo => repo.UpdateAsync(
+                It.IsAny<BlogPost>(),
+                It.IsAny<string>()),
             Times.Never);
     }
 
     [Fact]
-    public async Task DeleteAsync_ReturnsRepositoryResult()
+    public async Task DeleteAsync_WhenPostBelongsToUser_ReturnsTrue()
     {
         // Arrange
         var id = Guid.NewGuid();
+        const string userId = "user-1";
 
         _repositoryMock
-            .Setup(repo => repo.DeleteAsync(id))
+            .Setup(repo => repo.DeleteAsync(id, userId))
             .ReturnsAsync(true);
 
         // Act
-        var result = await _service.DeleteAsync(id);
+        var result = await _service.DeleteAsync(id, userId);
 
         // Assert
         Assert.True(result);
 
         _repositoryMock.Verify(
-            repo => repo.DeleteAsync(id),
+            repo => repo.DeleteAsync(id, userId),
             Times.Once);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenPostDoesNotBelongToUser_ReturnsFalse()
+    {
+        // Arrange
+        var id = Guid.NewGuid();
+        const string userId = "user-2";
+
+        _repositoryMock
+            .Setup(repo => repo.DeleteAsync(id, userId))
+            .ReturnsAsync(false);
+
+        // Act
+        var result = await _service.DeleteAsync(id, userId);
+
+        // Assert
+        Assert.False(result);
+
+        _repositoryMock.Verify(
+            repo => repo.DeleteAsync(id, userId),
+            Times.Once);
+    }
+
+    private static BlogPost CreatePost(
+        string title,
+        string content,
+        string userId,
+        string firstName)
+    {
+        return new BlogPost
+        {
+            Id = Guid.NewGuid(),
+            Title = title,
+            Content = content,
+            UserId = userId,
+            User = new ApplicationUser
+            {
+                Id = userId,
+                FirstName = firstName
+            },
+            CreatedAt = DateTimeOffset.UtcNow
+        };
     }
 }
