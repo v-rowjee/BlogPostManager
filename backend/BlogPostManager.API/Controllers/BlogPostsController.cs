@@ -3,6 +3,7 @@ using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace BlogPostManager.API.Controllers;
 
@@ -46,35 +47,42 @@ public class BlogPostsController : ControllerBase
     [Authorize]
     [HttpPost]
     public async Task<ActionResult<BlogPostDto>> Create(
-        [FromBody] CreateBlogPostDto dto)
+    [FromBody] CreateBlogPostDto dto)
     {
-        var post = await _blogPostService.CreateAsync(dto);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        _logger.LogInformation(
-            "Blog post {PostId} created successfully.", post.Id);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var result = await _blogPostService.CreateAsync(dto, userId);
 
         return CreatedAtAction(
             nameof(GetById),
-            new { id = post.Id },
-            post);
+            new { id = result.Id },
+            result);
     }
 
     // PUT: api/blogposts/{id}
     [Authorize]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<BlogPostDto>> Update(
-        Guid id,
-        [FromBody] UpdateBlogPostDto dto)
+    Guid id,
+    [FromBody] UpdateBlogPostDto dto)
     {
-        var post = await _blogPostService.UpdateAsync(id, dto);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
-        if (post is null)
-            return NotFound(new { message = "Blog post not found." });
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
 
-        _logger.LogInformation(
-            "Blog post {PostId} updated successfully.", id);
+        var result = await _blogPostService.UpdateAsync(
+            id,
+            dto,
+            userId);
 
-        return Ok(post);
+        if (result is null)
+            return NotFound();
+
+        return Ok(result);
     }
 
     // DELETE: api/blogposts/{id}
@@ -82,13 +90,15 @@ public class BlogPostsController : ControllerBase
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(Guid id)
     {
-        var deleted = await _blogPostService.DeleteAsync(id);
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var deleted = await _blogPostService.DeleteAsync(id, userId);
 
         if (!deleted)
-            return NotFound(new { message = "Blog post not found." });
-
-        _logger.LogInformation(
-            "Blog post {PostId} deleted successfully.", id);
+            return NotFound();
 
         return NoContent();
     }

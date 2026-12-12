@@ -32,6 +32,17 @@ public class BlogPostRepository : IBlogPostRepository
             .FirstOrDefaultAsync(post => post.Id == id);
     }
 
+    public async Task<BlogPost?> GetByIdForUserAsync(
+        Guid id,
+        string userId)
+    {
+        return await _context.BlogPosts
+            .Include(post => post.User)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(post =>
+                post.Id == id && post.UserId == userId);
+    }
+
     public async Task<BlogPost> CreateAsync(BlogPost blogPost)
     {
         _context.BlogPosts.Add(blogPost);
@@ -44,10 +55,14 @@ public class BlogPostRepository : IBlogPostRepository
             .FirstAsync(post => post.Id == blogPost.Id);
     }
 
-    public async Task<BlogPost?> UpdateAsync(BlogPost blogPost)
+    public async Task<BlogPost?> UpdateAsync(
+        BlogPost blogPost,
+        string userId)
     {
         var existingPost = await _context.BlogPosts
-            .FirstOrDefaultAsync(post => post.Id == blogPost.Id);
+            .Include(post => post.User)
+            .FirstOrDefaultAsync(post =>
+                post.Id == blogPost.Id && post.UserId == userId);
 
         if (existingPost is null)
             return null;
@@ -58,16 +73,14 @@ public class BlogPostRepository : IBlogPostRepository
 
         await _context.SaveChangesAsync();
 
-        return await _context.BlogPosts
-            .Include(post => post.User)
-            .AsNoTracking()
-            .FirstAsync(post => post.Id == blogPost.Id);
+        return existingPost;
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, string userId)
     {
         var post = await _context.BlogPosts
-            .FirstOrDefaultAsync(post => post.Id == id);
+            .FirstOrDefaultAsync(post =>
+                post.Id == id && post.UserId == userId);
 
         if (post is null)
             return false;

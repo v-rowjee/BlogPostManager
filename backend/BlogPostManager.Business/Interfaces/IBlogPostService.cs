@@ -9,9 +9,12 @@ public interface IBlogPostService
 
     Task<BlogPostDto?> GetByIdAsync(Guid id);
 
-    Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto);
+    Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto, string userId);
 
-    Task<BlogPostDto?> UpdateAsync(Guid id, UpdateBlogPostDto dto);
+    Task<BlogPostDto?> UpdateAsync(
+        Guid id,
+        UpdateBlogPostDto dto,
+        string userId);
 
-    Task<bool> DeleteAsync(Guid id);
+    Task<bool> DeleteAsync(Guid id, string userId);
 }

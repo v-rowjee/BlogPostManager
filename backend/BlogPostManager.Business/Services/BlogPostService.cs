@@ -46,35 +46,43 @@ public class BlogPostService : IBlogPostService
         return MapToDto(post);
     }
 
-    public async Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto)
+    public async Task<BlogPostDto> CreateAsync(
+        CreateBlogPostDto dto,
+        string userId)
     {
         var post = new BlogPost
         {
             Id = Guid.NewGuid(),
             Title = dto.Title.Trim(),
             Content = dto.Content.Trim(),
+            UserId = userId,
             CreatedAt = DateTimeOffset.UtcNow
         };
 
         var createdPost = await _repository.CreateAsync(post);
 
         _logger.LogInformation(
-            "Blog post {PostId} created successfully.",
-            createdPost.Id);
+            "Blog post {PostId} created by user {UserId}.",
+            createdPost.Id,
+            userId);
 
         return MapToDto(createdPost);
     }
 
     public async Task<BlogPostDto?> UpdateAsync(
         Guid id,
-        UpdateBlogPostDto dto)
+        UpdateBlogPostDto dto,
+        string userId)
     {
-        var existingPost = await _repository.GetByIdAsync(id);
+        var existingPost = await _repository.GetByIdForUserAsync(
+            id,
+            userId);
 
         if (existingPost is null)
         {
             _logger.LogWarning(
-                "Cannot update blog post {PostId}: post not found.",
+                "User {UserId} attempted to update unavailable blog post {PostId}.",
+                userId,
                 id);
 
             return null;
@@ -84,40 +92,39 @@ public class BlogPostService : IBlogPostService
         existingPost.Content = dto.Content.Trim();
         existingPost.UpdatedAt = DateTimeOffset.UtcNow;
 
-        var updatedPost = await _repository.UpdateAsync(existingPost);
+        var updatedPost = await _repository.UpdateAsync(
+            existingPost,
+            userId);
 
         if (updatedPost is null)
-        {
-            _logger.LogWarning(
-                "Blog post {PostId} could not be updated.",
-                id);
-
             return null;
-        }
 
         _logger.LogInformation(
-            "Blog post {PostId} updated successfully.",
-            id);
+            "Blog post {PostId} updated by user {UserId}.",
+            id,
+            userId);
 
         return MapToDto(updatedPost);
     }
 
-    public async Task<bool> DeleteAsync(Guid id)
+    public async Task<bool> DeleteAsync(Guid id, string userId)
     {
-        var deleted = await _repository.DeleteAsync(id);
+        var deleted = await _repository.DeleteAsync(id, userId);
 
         if (!deleted)
         {
             _logger.LogWarning(
-                "Cannot delete blog post {PostId}: post not found.",
+                "User {UserId} attempted to delete unavailable blog post {PostId}.",
+                userId,
                 id);
 
             return false;
         }
 
         _logger.LogInformation(
-            "Blog post {PostId} deleted successfully.",
-            id);
+            "Blog post {PostId} deleted by user {UserId}.",
+            id,
+            userId);
 
         return true;
     }

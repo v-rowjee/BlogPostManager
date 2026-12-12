@@ -9,9 +9,11 @@ public interface IBlogPostRepository
 
     Task<BlogPost?> GetByIdAsync(Guid id);
 
+    Task<BlogPost?> GetByIdForUserAsync(Guid id, string userId);
+
     Task<BlogPost> CreateAsync(BlogPost blogPost);
 
-    Task<BlogPost?> UpdateAsync(BlogPost blogPost);
+    Task<BlogPost?> UpdateAsync(BlogPost blogPost, string userId);
 
-    Task<bool> DeleteAsync(Guid id);
+    Task<bool> DeleteAsync(Guid id, string userId);
 }
