@@ -7,6 +7,10 @@ public interface IBlogPostRepository
 {
     Task<IReadOnlyList<BlogPost>> GetAllAsync();
 
+    Task<(IReadOnlyList<BlogPost> Posts, int TotalCount)> GetPageAsync(
+        int skip,
+        int take);
+
     Task<BlogPost?> GetByIdAsync(Guid id);
 
     Task<BlogPost?> GetByIdForUserAsync(Guid id, string userId);

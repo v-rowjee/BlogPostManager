@@ -7,8 +7,12 @@ interface BlogState {
   posts: BlogPostDto[];
   currentPost: BlogPostDto | null;
   loading: boolean;
+  loadingMore: boolean;
+  totalPosts: number;
+  hasMorePosts: boolean;
   error: string | null;
   fetchPosts: () => Promise<void>;
+  fetchPostPage: (skip: number, take: number) => Promise<void>;
   fetchPostById: (id: string) => Promise<Error | null>;
   createPost: (data: BlogPostRequest) => Promise<BlogPostDto>;
   updatePost: (id: string, data: BlogPostRequest) => Promise<BlogPostDto>;
@@ -30,17 +34,48 @@ export const useBlogStore = create<BlogState>((set) => ({
   posts: [],
   currentPost: null,
   loading: true,
+  loadingMore: false,
+  totalPosts: 0,
+  hasMorePosts: false,
   error: null,
 
   fetchPosts: async () => {
-    set({ loading: true, error: null });
+    set({ loading: true, loadingMore: false, error: null });
     try {
       const posts = await blogService.getAll();
-      set({ posts });
+      set({ posts, totalPosts: posts.length, hasMorePosts: false });
     } catch (error) {
       set({ error: getErrorMessage(error) });
     } finally {
       set({ loading: false });
+    }
+  },
+
+  fetchPostPage: async (skip, take) => {
+    const isFirstPage = skip === 0;
+    set({
+      ...(isFirstPage
+        ? {
+            loading: true,
+            posts: [],
+            totalPosts: 0,
+            hasMorePosts: false,
+            loadingMore: false,
+          }
+        : { loadingMore: true }),
+      error: null,
+    });
+    try {
+      const page = await blogService.getPage(skip, take);
+      set((state) => ({
+        posts: isFirstPage ? page.items : [...state.posts, ...page.items],
+        totalPosts: page.totalCount,
+        hasMorePosts: page.hasMore,
+      }));
+    } catch (error) {
+      set({ error: getErrorMessage(error) });
+    } finally {
+      set({ loading: false, loadingMore: false });
     }
   },
 

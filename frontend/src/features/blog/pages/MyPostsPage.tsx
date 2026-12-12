@@ -12,12 +12,14 @@ import { Link, useNavigate } from "react-router-dom";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
 import { MyPostsSkeleton } from "@/features/blog/components/BlogSkeletons";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -53,19 +55,16 @@ export default function MyPostsPage() {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("latest");
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteDialogPostId, setDeleteDialogPostId] = useState<string | null>(
+    null,
+  );
 
   useEffect(() => {
     fetchPosts();
   }, [fetchPosts]);
 
   const myPosts = useMemo(
-    () =>
-      posts.filter((post) =>
-        post.userId
-          ? post.userId === user?.userId
-          : post.author.toLowerCase() ===
-            user?.firstName.toLowerCase(),
-      ),
+    () => posts.filter((post) => isPostOwnedByUser(post, user?.userId)),
     [posts, user],
   );
 
@@ -86,12 +85,13 @@ export default function MyPostsPage() {
       });
   }, [myPosts, search, sort]);
 
-  const handleDelete = async (id: string) => {
-    if (!window.confirm("Delete this story? This cannot be undone.")) return;
-
+  const handleDelete = async () => {
+    if (!deleteDialogPostId) return;
+    const id = deleteDialogPostId;
     setDeletingId(id);
     try {
       await deletePost(id);
+      setDeleteDialogPostId(null);
     } finally {
       setDeletingId(null);
     }
@@ -289,7 +289,7 @@ export default function MyPostsPage() {
                           <Button
                             variant="outline"
                             size="sm"
-                            onClick={() => handleDelete(post.id)}
+                            onClick={() => setDeleteDialogPostId(post.id)}
                             disabled={deletingId === post.id}
                             className="border-red-200 bg-white text-red-600 hover:bg-red-50"
                           >
@@ -306,6 +306,14 @@ export default function MyPostsPage() {
           </div>
         </main>
       </SidebarInset>
+      <DeleteStoryDialog
+        open={deleteDialogPostId !== null}
+        pending={deletingId !== null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteDialogPostId(null);
+        }}
+        onConfirm={() => void handleDelete()}
+      />
     </SidebarProvider>
   );
 }

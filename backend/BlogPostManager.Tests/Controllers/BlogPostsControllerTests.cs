@@ -39,6 +39,40 @@ public class BlogPostsControllerTests
     }
 
     [Fact]
+    public async Task GetPage_ReturnsRequestedPage()
+    {
+        var page = new BlogPostPageDto
+        {
+            Items = [new BlogPostDto { Id = Guid.NewGuid(), Title = "One" }],
+            TotalCount = 11,
+            HasMore = true
+        };
+        _service.Setup(service => service.GetPageAsync(10, 10))
+            .ReturnsAsync(page);
+
+        var response = await _controller.GetPage(10, 10);
+
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        Assert.Same(page, ok.Value);
+    }
+
+    [Theory]
+    [InlineData(-1, 10)]
+    [InlineData(0, 0)]
+    [InlineData(0, 101)]
+    public async Task GetPage_WithInvalidArguments_ReturnsBadRequest(
+        int skip,
+        int take)
+    {
+        var response = await _controller.GetPage(skip, take);
+
+        Assert.IsType<BadRequestObjectResult>(response.Result);
+        _service.Verify(
+            service => service.GetPageAsync(It.IsAny<int>(), It.IsAny<int>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task GetById_WhenPostExists_ReturnsOk()
     {
         var id = Guid.NewGuid();

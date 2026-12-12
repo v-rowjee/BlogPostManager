@@ -23,7 +23,7 @@ public class BlogPostRepositoryTests : IDisposable
             .UseSqlite(_connection)
             .Options;
 
-        _context = new AppDbContext(options);
+        _context = new SqliteTestAppDbContext(options);
         _context.Database.EnsureCreated();
 
         _repository = new BlogPostRepository(_context);
@@ -48,6 +48,24 @@ public class BlogPostRepositoryTests : IDisposable
         Assert.Equal("Test post", result.Title);
         Assert.Equal(user.Id, result.UserId);
         Assert.Equal("Ved", result.User?.FirstName);
+    }
+
+    [Fact]
+    public async Task GetPageAsync_ReturnsPostsInNewestFirstOrder()
+    {
+        var user = await CreateUserAsync("Ved");
+        var olderPost = CreatePost(user, "Older");
+        olderPost.CreatedAt = DateTimeOffset.UtcNow.AddDays(-1);
+        var newerPost = CreatePost(user, "Newer");
+        newerPost.CreatedAt = DateTimeOffset.UtcNow;
+        _context.BlogPosts.AddRange(olderPost, newerPost);
+        await _context.SaveChangesAsync();
+
+        var result = await _repository.GetPageAsync(0, 1);
+
+        var post = Assert.Single(result.Posts);
+        Assert.Equal(newerPost.Id, post.Id);
+        Assert.Equal(2, result.TotalCount);
     }
 
     [Fact]
@@ -278,5 +296,19 @@ public class BlogPostRepositoryTests : IDisposable
     {
         _context.Dispose();
         _connection.Dispose();
+    }
+
+    private sealed class SqliteTestAppDbContext(
+        DbContextOptions<AppDbContext> options) : AppDbContext(options)
+    {
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+            modelBuilder.Entity<BlogPost>()
+                .Property(post => post.CreatedAt)
+                .HasConversion<long>(
+                    createdAt => createdAt.UtcTicks,
+                    ticks => new DateTimeOffset(ticks, TimeSpan.Zero));
+        }
     }
 }

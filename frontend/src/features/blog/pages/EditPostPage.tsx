@@ -4,7 +4,11 @@ import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import NotFoundPage from "@/components/shared/NotFoundPage";
+import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import PostEditorPage from "@/features/blog/components/PostEditorPage";
+import { isPostOwnedByUser } from "@/features/blog/post-permissions";
+import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
 const editorExtensions = [StarterKit, Markdown];
@@ -17,6 +21,7 @@ interface EditDraft {
 export default function EditPostPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
   const post = useBlogStore((state) => state.currentPost);
   const loading = useBlogStore((state) => state.loading);
   const error = useBlogStore((state) => state.error);
@@ -30,6 +35,7 @@ export default function EditPostPage() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [loadedPostId, setLoadedPostId] = useState<string | null>(null);
+  const isOwner = isPostOwnedByUser(post, user?.userId);
 
   useEffect(() => {
     if (id) fetchPostById(id);
@@ -56,7 +62,15 @@ export default function EditPostPage() {
   });
 
   useEffect(() => {
-    if (!post || post.id !== id || loadedPostId === post.id || !editor) return;
+    if (
+      !post ||
+      post.id !== id ||
+      !isOwner ||
+      loadedPostId === post.id ||
+      !editor
+    ) {
+      return;
+    }
 
     setDraft({ title: post.title, content: post.content });
     editor.commands.setContent(post.content, {
@@ -64,7 +78,34 @@ export default function EditPostPage() {
       emitUpdate: false,
     });
     setLoadedPostId(post.id);
-  }, [post, id, editor, loadedPostId]);
+  }, [post, id, editor, loadedPostId, isOwner]);
+
+  if (!id) {
+    return <NotFoundPage />;
+  }
+
+  if (post?.id === id && !isOwner) {
+    return <NotFoundPage />;
+  }
+
+  if (!post || post.id !== id) {
+    return error && !loading ? (
+      <main className="min-h-svh bg-[#f3f8fc] px-6 py-12">
+        <p
+          role="alert"
+          className="mx-auto max-w-4xl rounded-lg border border-red-100 bg-white px-5 py-4 text-sm text-red-700"
+        >
+          {error}
+        </p>
+      </main>
+    ) : (
+      <main className="min-h-svh bg-[#f3f8fc] px-6 py-12">
+        <div className="mx-auto max-w-4xl">
+          <BlogPostSkeleton />
+        </div>
+      </main>
+    );
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -126,8 +167,6 @@ export default function EditPostPage() {
       submittingLabel="Saving..."
       statusText="Edit story"
       error={formError}
-      loading={loading && !post}
-      loadError={error && !post ? error : null}
     />
   );
 }

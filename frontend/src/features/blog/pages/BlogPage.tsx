@@ -28,6 +28,7 @@ import { useBlogStore } from "@/stores/blog.store";
 
 type SortOption = "latest" | "oldest";
 
+const POSTS_PER_PAGE = 10;
 const currentYear = new Date().getFullYear();
 
 interface PostExcerptProps {
@@ -75,8 +76,11 @@ function PostExcerpt({ content }: PostExcerptProps) {
 export default function BlogPage() {
   const posts = useBlogStore((state) => state.posts);
   const loading = useBlogStore((state) => state.loading);
+  const loadingMore = useBlogStore((state) => state.loadingMore);
+  const totalPosts = useBlogStore((state) => state.totalPosts);
+  const hasMorePosts = useBlogStore((state) => state.hasMorePosts);
   const error = useBlogStore((state) => state.error);
-  const fetchPosts = useBlogStore((state) => state.fetchPosts);
+  const fetchPostPage = useBlogStore((state) => state.fetchPostPage);
 
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -87,8 +91,8 @@ export default function BlogPage() {
   const navigate = useNavigate();
 
   useEffect(() => {
-    fetchPosts();
-  }, [fetchPosts]);
+    void fetchPostPage(0, POSTS_PER_PAGE);
+  }, [fetchPostPage]);
 
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -254,10 +258,7 @@ export default function BlogPage() {
                         aria-label="Loading story count"
                       />
                     ) : (
-                      <>
-                        {filteredPosts.length}{" "}
-                        {filteredPosts.length === 1 ? "story" : "stories"}
-                      </>
+                      `Showing ${filteredPosts.length} of ${totalPosts} ${totalPosts === 1 ? "story" : "stories"}`
                     )}
                   </div>
                 </div>
@@ -265,7 +266,7 @@ export default function BlogPage() {
 
               {loading && <BlogFeedSkeleton />}
 
-              {!loading && error && (
+              {!loading && error && posts.length === 0 && (
                 <div className="py-8 text-sm text-red-700">{error}</div>
               )}
 
@@ -293,7 +294,7 @@ export default function BlogPage() {
                 </div>
               )}
 
-              {!loading && !error && filteredPosts.length > 0 && (
+              {!loading && filteredPosts.length > 0 && (
                 <div>
                   {filteredPosts.map((post, index) => (
                     <article key={post.id} className="py-8 first:pt-0">
@@ -340,6 +341,27 @@ export default function BlogPage() {
                       )}
                     </article>
                   ))}
+                </div>
+              )}
+
+              {!loading && error && posts.length > 0 && (
+                <div className="py-4 text-sm text-red-700" role="alert">
+                  {error}
+                </div>
+              )}
+
+              {!loading && hasMorePosts && (
+                <div className="mt-8 flex justify-center">
+                  <Button
+                    variant="outline"
+                    className="border-sky-200 bg-white"
+                    disabled={loadingMore}
+                    onClick={() =>
+                      void fetchPostPage(posts.length, POSTS_PER_PAGE)
+                    }
+                  >
+                    {loadingMore ? "Loading..." : "Show more"}
+                  </Button>
                 </div>
               )}
             </section>

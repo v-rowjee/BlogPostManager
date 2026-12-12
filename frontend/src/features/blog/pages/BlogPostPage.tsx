@@ -16,7 +16,9 @@ import BorderGlow from "@/components/BorderGlow";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import NotFoundPage from "@/components/shared/NotFoundPage";
+import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
+import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
 import {
   SidebarInset,
@@ -38,6 +40,7 @@ export default function BlogPostPage() {
   const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [deleting, setDeleting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [notFoundPostId, setNotFoundPostId] = useState<string | null>(null);
   const articleRef = useRef<HTMLElement>(null);
 
@@ -95,17 +98,10 @@ export default function BlogPostPage() {
     Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
 
   const isOwner =
-    isAuthenticated &&
-    Boolean(
-      post?.userId
-        ? post.userId === user?.userId
-        : post?.author.toLowerCase() === user?.firstName.toLowerCase(),
-    );
+    isAuthenticated && isPostOwnedByUser(post, user?.userId);
 
   const handleDelete = async () => {
-    if (!post || !window.confirm("Delete this story? This cannot be undone.")) {
-      return;
-    }
+    if (!post) return;
 
     setDeleting(true);
     try {
@@ -159,7 +155,7 @@ export default function BlogPostPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={handleDelete}
+                onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
                 className="border-red-200 bg-white text-red-600 hover:bg-red-50"
                 aria-label={deleting ? "Deleting post" : "Delete post"}
@@ -266,6 +262,12 @@ export default function BlogPostPage() {
           />
         </main>
       </SidebarInset>
+      <DeleteStoryDialog
+        open={deleteDialogOpen}
+        pending={deleting}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={() => void handleDelete()}
+      />
     </SidebarProvider>
   );
 }

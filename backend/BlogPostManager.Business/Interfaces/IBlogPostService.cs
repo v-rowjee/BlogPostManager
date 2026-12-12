@@ -7,6 +7,8 @@ public interface IBlogPostService
 {
     Task<IReadOnlyList<BlogPostDto>> GetAllAsync();
 
+    Task<BlogPostPageDto> GetPageAsync(int skip, int take);
+
     Task<BlogPostDto?> GetByIdAsync(Guid id);
 
     Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto, string userId);

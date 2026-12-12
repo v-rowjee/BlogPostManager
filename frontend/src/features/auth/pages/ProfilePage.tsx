@@ -17,6 +17,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -45,11 +46,7 @@ export default function ProfilePage() {
   const myPosts = useMemo(
     () =>
       posts
-        .filter((post) =>
-          post.userId
-            ? post.userId === user?.userId
-            : post.author.toLowerCase() === user?.firstName.toLowerCase(),
-        )
+        .filter((post) => isPostOwnedByUser(post, user?.userId))
         .sort(
           (a, b) =>
             new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),

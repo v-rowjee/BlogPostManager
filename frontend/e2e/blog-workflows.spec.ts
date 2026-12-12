@@ -8,7 +8,7 @@ interface Post {
   title: string;
   content: string;
   author: string;
-  userId: string;
+  userId: string | null;
   createdAt: string;
   updatedAt: string | null;
 }
@@ -92,7 +92,7 @@ async function logIn(page: Page) {
 }
 
 test("redirects signed-out visitors from protected pages to login", async ({ page }) => {
-  await page.goto("/my-posts");
+  await page.goto(`/posts/${postId}/edit`);
 
   await expect(page).toHaveURL(/\/login$/);
   await expect(
@@ -109,6 +109,7 @@ test("shows a not found page with a button back to home", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Page not found." }),
   ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Request failed", { exact: false })).toHaveCount(0);
   await page.getByRole("button", { name: "Explore stories" }).click();
 
@@ -162,9 +163,85 @@ test("edits and deletes an owned story", async ({ page }) => {
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: "Updated story" })).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete post" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Delete this blog?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete blog" }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText("Updated story")).toHaveCount(0);
+});
+
+test("confirms story deletion from My stories in a modal", async ({ page }) => {
+  await setUpApi(page, [makePost()]);
+  await logIn(page);
+  await page.goto("/my-posts");
+
+  await expect(page.getByRole("link", { name: "Existing story" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel" }).click();
+
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Existing story" })).toBeVisible();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Delete this blog?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Delete blog" }).click();
+
+  await expect(
+    page.getByRole("heading", { name: "You have not written any stories yet" }),
+  ).toBeVisible();
+});
+
+test("blocks direct edit access and management controls for another user's post", async ({
+  page,
+}) => {
+  await setUpApi(page, [makePost({ userId: "another-user", author: "Test" })]);
+  await logIn(page);
+  await page.goto(`/posts/${postId}/edit`);
+
+  await expect(
+    page.getByRole("heading", { name: "Page not found." }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Story title" })).toHaveCount(0);
+
+  await page.goto(`/posts/${postId}`);
+  await expect(page.getByRole("heading", { name: "Existing story" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit post" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete post" })).toHaveCount(0);
+
+  await page.goto("/my-posts");
+  await expect(
+    page.getByRole("heading", { name: "You have not written any stories yet" }),
+  ).toBeVisible();
+
+  await page.goto("/profile");
+  await expect(
+    page.getByText("You have not published any stories yet."),
+  ).toBeVisible();
+});
+
+test("does not infer ownership from an author's name when the owner id is missing", async ({
+  page,
+}) => {
+  await setUpApi(page, [makePost({ userId: null, author: "Test" })]);
+  await logIn(page);
+  await page.goto(`/posts/${postId}`);
+
+  await expect(page.getByRole("heading", { name: "Existing story" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit post" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete post" })).toHaveCount(0);
+
+  await page.goto("/my-posts");
+  await expect(
+    page.getByRole("heading", { name: "You have not written any stories yet" }),
+  ).toBeVisible();
+
+  await page.goto("/profile");
+  await expect(
+    page.getByText("You have not published any stories yet."),
+  ).toBeVisible();
 });

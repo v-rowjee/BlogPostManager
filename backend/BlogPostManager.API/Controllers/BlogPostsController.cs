@@ -31,6 +31,25 @@ public class BlogPostsController : ControllerBase
         return Ok(posts);
     }
 
+    // GET: api/blogposts/page?skip=0&take=10
+    [HttpGet("page")]
+    public async Task<ActionResult<BlogPostPageDto>> GetPage(
+        [FromQuery] int skip = 0,
+        [FromQuery] int take = 10)
+    {
+        if (skip < 0 || take is < 1 or > 100)
+        {
+            return BadRequest(new
+            {
+                message = "Skip must be non-negative and take must be between 1 and 100."
+            });
+        }
+
+        var page = await _blogPostService.GetPageAsync(skip, take);
+
+        return Ok(page);
+    }
+
     // GET: api/blogposts/{id}
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<BlogPostDto>> GetById(Guid id)

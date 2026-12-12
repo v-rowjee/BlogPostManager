@@ -50,6 +50,23 @@ public class BlogPostServiceTests
     }
 
     [Fact]
+    public async Task GetPageAsync_UsesExtraPostToDetermineWhetherMoreExist()
+    {
+        var posts = Enumerable.Range(1, 3)
+            .Select(index => CreatePost($"Post {index}", "Content", "user-1", "Ved"))
+            .ToList();
+        _repositoryMock
+            .Setup(repo => repo.GetPageAsync(10, 3))
+            .ReturnsAsync((posts, 12));
+
+        var result = await _service.GetPageAsync(10, 2);
+
+        Assert.Equal(2, result.Items.Count);
+        Assert.Equal(12, result.TotalCount);
+        Assert.True(result.HasMore);
+    }
+
+    [Fact]
     public async Task GetByIdAsync_WhenPostExists_ReturnsPost()
     {
         // Arrange

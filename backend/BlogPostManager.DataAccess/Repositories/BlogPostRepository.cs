@@ -24,6 +24,23 @@ public class BlogPostRepository : IBlogPostRepository
             .ToListAsync();
     }
 
+    public async Task<(IReadOnlyList<BlogPost> Posts, int TotalCount)> GetPageAsync(
+        int skip,
+        int take)
+    {
+        var totalCount = await _context.BlogPosts.CountAsync();
+        var posts = await _context.BlogPosts
+            .Include(post => post.User)
+            .AsNoTracking()
+            .OrderByDescending(post => post.CreatedAt)
+            .ThenByDescending(post => post.Id)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync();
+
+        return (posts, totalCount);
+    }
+
     public async Task<BlogPost?> GetByIdAsync(Guid id)
     {
         return await _context.BlogPosts

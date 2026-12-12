@@ -30,6 +30,24 @@ public class BlogPostService : IBlogPostService
         return posts.Select(MapToDto).ToList();
     }
 
+    public async Task<BlogPostPageDto> GetPageAsync(int skip, int take)
+    {
+        var (posts, totalCount) = await _repository.GetPageAsync(skip, take + 1);
+        var hasMore = posts.Count > take;
+
+        _logger.LogDebug(
+            "Retrieved {PostCount} blog posts starting at {Skip}.",
+            Math.Min(posts.Count, take),
+            skip);
+
+        return new BlogPostPageDto
+        {
+            Items = posts.Take(take).Select(MapToDto).ToList(),
+            TotalCount = totalCount,
+            HasMore = hasMore
+        };
+    }
+
     public async Task<BlogPostDto?> GetByIdAsync(Guid id)
     {
         var post = await _repository.GetByIdAsync(id);
