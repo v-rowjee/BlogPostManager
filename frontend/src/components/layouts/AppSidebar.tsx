@@ -22,9 +22,11 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarRail,
 } from "@/components/ui/sidebar";
 import { useAuthStore } from "@/stores/auth.store";
+
+const collapsedMenuButtonClassName =
+  "transition-[width,height,padding,border-radius] duration-300 ease-in-out [&_svg]:transition-[width,height] [&_svg]:duration-300 [&_svg]:ease-in-out group-data-[collapsible=icon]:mx-auto group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:rounded-xl group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&_svg]:size-5 group-data-[collapsible=icon]:[&>span:last-child]:hidden";
 
 export default function AppSidebar() {
   const location = useLocation();
@@ -36,7 +38,7 @@ export default function AppSidebar() {
 
   const discoverItems = [
     { title: "Home", url: "/", icon: House },
-    { title: "Explore", url: "/#posts", icon: Compass },
+    { title: "Explore", url: "/explore", icon: Compass },
   ];
 
   const accountItems = isAuthenticated
@@ -56,13 +58,13 @@ export default function AppSidebar() {
   };
 
   return (
-    <Sidebar collapsible="icon" className="border-r border-sky-100">
+    <Sidebar collapsible="none" className="border-r border-sky-100">
       <SidebarHeader className="px-4 py-6">
         <Link to="/" className="flex items-center gap-2">
           <div className="flex size-9 items-center justify-center rounded-xl bg-sky-800 text-lg font-bold text-white">
             f
           </div>
-          <span className="text-2xl font-bold tracking-tight text-slate-900 group-data-[collapsible=icon]:hidden">
+          <span className="text-2xl font-bold tracking-tight text-slate-900">
             folio<span className="text-sky-600">.</span>
           </span>
         </Link>
@@ -77,18 +79,16 @@ export default function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {discoverItems.map((item) => {
-                const active =
-                  item.url === "/"
-                    ? location.pathname === "/"
-                    : location.hash === "#posts";
+                const active = location.pathname === item.url;
 
                 return (
                   <SidebarMenuItem key={item.title}>
                     <SidebarMenuButton
                       render={<Link to={item.url} />}
                       isActive={active}
+                      aria-label={item.title}
                       tooltip={item.title}
-                      className="h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900"
+                      className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900 ${collapsedMenuButtonClassName}`}
                     >
                       <item.icon />
                       <span>{item.title}</span>
@@ -112,8 +112,9 @@ export default function AppSidebar() {
                   <SidebarMenuButton
                     render={<Link to={item.url} />}
                     isActive={location.pathname === item.url}
+                    aria-label={item.title}
                     tooltip={item.title}
-                    className="h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900"
+                    className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900 ${collapsedMenuButtonClassName}`}
                   >
                     <item.icon />
                     <span>{item.title}</span>
@@ -144,8 +145,9 @@ export default function AppSidebar() {
               <SidebarMenuItem>
                 <SidebarMenuButton
                   onClick={handleLogout}
+                  aria-label="Log out"
                   tooltip="Log out"
-                  className="text-slate-500 hover:bg-red-50 hover:text-red-600"
+                  className={`text-slate-500 hover:bg-red-50 hover:text-red-600 ${collapsedMenuButtonClassName}`}
                 >
                   <LogOut />
                   <span>Log out</span>
@@ -169,7 +171,6 @@ export default function AppSidebar() {
         )}
       </SidebarFooter>
 
-      <SidebarRail />
     </Sidebar>
   );
 }
