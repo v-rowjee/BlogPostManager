@@ -12,6 +12,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MyPostsSkeleton } from "@/features/blog/components/BlogSkeletons";
 import {
   SidebarInset,
   SidebarProvider,
@@ -189,11 +190,7 @@ export default function MyPostsPage() {
               </div>
             </section>
 
-            {loading && (
-              <div className="py-20 text-center text-sm text-slate-500">
-                Loading your stories...
-              </div>
-            )}
+            {loading && <MyPostsSkeleton />}
 
             {!loading && error && (
               <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">

@@ -32,7 +32,7 @@ const getToken = () => {
 export const useBlogStore = create<BlogState>((set) => ({
   posts: [],
   currentPost: null,
-  loading: false,
+  loading: true,
   error: null,
 
   fetchPosts: async () => {

@@ -12,6 +12,7 @@ import { useNavigate, useParams } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
+import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
 import {
   SidebarInset,
@@ -171,9 +172,7 @@ export default function BlogPostPage() {
 
         <main className="mx-auto w-full max-w-3xl px-5 pb-12 pt-6 sm:px-8 lg:px-10 lg:pt-8">
           {loading && (
-            <div className="rounded-2xl border border-sky-100 bg-white/70 px-6 py-20 text-center text-sm text-slate-500">
-              Loading story...
-            </div>
+            <BlogPostSkeleton />
           )}
 
           {!loading && error && (
@@ -213,12 +212,20 @@ export default function BlogPostPage() {
                 </h1>
               </div>
 
-              <EditorContent editor={editor} />
+              {editor ? (
+                <EditorContent editor={editor} />
+              ) : (
+                <div className="mt-8">
+                  <BlogPostSkeleton showTitle={false} />
+                </div>
+              )}
             </article>
           )}
           <ScrollDownButton
             contentRef={articleRef}
-            hasContent={Boolean(post?.content.trim()) && !loading && !error}
+            hasContent={
+              Boolean(post?.content.trim()) && Boolean(editor) && !loading && !error
+            }
           />
         </main>
       </SidebarInset>

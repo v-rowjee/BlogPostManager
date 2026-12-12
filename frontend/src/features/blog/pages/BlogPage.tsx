@@ -16,11 +16,13 @@ import { Link, useNavigate } from "react-router-dom";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { BlogFeedSkeleton } from "@/features/blog/components/BlogSkeletons";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -245,18 +247,23 @@ export default function BlogPage() {
                     All stories
                   </h2>
 
-                  <p className="mt-1 text-xs text-slate-500">
-                    {filteredPosts.length}{" "}
-                    {filteredPosts.length === 1 ? "story" : "stories"}
-                  </p>
+                  <div className="mt-1 text-xs text-slate-500">
+                    {loading ? (
+                      <Skeleton
+                        className="h-3 w-20 bg-sky-200"
+                        aria-label="Loading story count"
+                      />
+                    ) : (
+                      <>
+                        {filteredPosts.length}{" "}
+                        {filteredPosts.length === 1 ? "story" : "stories"}
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
 
-              {loading && (
-                <div className="py-20 text-center text-sm text-slate-500">
-                  Loading stories...
-                </div>
-              )}
+              {loading && <BlogFeedSkeleton />}
 
               {!loading && error && (
                 <div className="py-8 text-sm text-red-700">{error}</div>

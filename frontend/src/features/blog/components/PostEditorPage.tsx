@@ -17,6 +17,7 @@ import { useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
+import { PostEditorSkeleton } from "@/features/blog/components/BlogSkeletons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -239,9 +240,7 @@ export default function PostEditorPage({
 
         <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12 sm:px-10 lg:pt-6">
           {loading ? (
-            <div className="flex min-h-[300px] items-center justify-center text-sm text-slate-500">
-              Loading story...
-            </div>
+            <PostEditorSkeleton />
           ) : loadError ? (
             <div className="rounded-lg border border-red-100 bg-white px-5 py-4 text-sm text-red-700">
               {loadError}
