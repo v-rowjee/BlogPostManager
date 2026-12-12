@@ -73,8 +73,11 @@ export default function BlogPostPage() {
 
   const isOwner =
     isAuthenticated &&
-    Boolean(user?.firstName) &&
-    post?.author.toLowerCase() === user?.firstName.toLowerCase();
+    Boolean(
+      post?.userId
+        ? post.userId === user?.userId
+        : post?.author.toLowerCase() === user?.firstName.toLowerCase(),
+    );
 
   const handleDelete = async () => {
     if (!post || !window.confirm("Delete this story? This cannot be undone.")) {

@@ -1,0 +1,314 @@
+import {
+  CalendarDays,
+  Clock3,
+  Edit3,
+  PenLine,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+
+import AppSidebar from "@/components/layouts/AppSidebar";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@/components/ui/sidebar";
+import { useAuthStore } from "@/stores/auth.store";
+import { useBlogStore } from "@/stores/blog.store";
+
+type SortOption = "latest" | "oldest";
+
+const formatDate = (date: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(date));
+
+const getReadingTime = (content: string) =>
+  Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
+
+const getExcerpt = (content: string) =>
+  content
+    .replace(/!\[[^\]]*]\([^)]*\)/g, "")
+    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
+    .replace(/[#>*_`~-]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+export default function MyPostsPage() {
+  const posts = useBlogStore((state) => state.posts);
+  const loading = useBlogStore((state) => state.loading);
+  const error = useBlogStore((state) => state.error);
+  const fetchPosts = useBlogStore((state) => state.fetchPosts);
+  const deletePost = useBlogStore((state) => state.deletePost);
+  const user = useAuthStore((state) => state.user);
+  const navigate = useNavigate();
+
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortOption>("latest");
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchPosts();
+  }, [fetchPosts]);
+
+  const myPosts = useMemo(
+    () =>
+      posts.filter((post) =>
+        post.userId
+          ? post.userId === user?.userId
+          : post.author.toLowerCase() ===
+            user?.firstName.toLowerCase(),
+      ),
+    [posts, user],
+  );
+
+  const filteredPosts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return [...myPosts]
+      .filter(
+        (post) =>
+          !query ||
+          post.title.toLowerCase().includes(query) ||
+          post.content.toLowerCase().includes(query),
+      )
+      .sort((a, b) => {
+        const dateA = new Date(a.createdAt).getTime();
+        const dateB = new Date(b.createdAt).getTime();
+        return sort === "latest" ? dateB - dateA : dateA - dateB;
+      });
+  }, [myPosts, search, sort]);
+
+  const handleDelete = async (id: string) => {
+    if (!window.confirm("Delete this story? This cannot be undone.")) return;
+
+    setDeletingId(id);
+    try {
+      await deletePost(id);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  return (
+    <SidebarProvider
+      style={
+        {
+          "--sidebar-width": "17rem",
+          "--sidebar-width-icon": "4.5rem",
+        } as React.CSSProperties
+      }
+    >
+      <AppSidebar />
+
+      <SidebarInset className="min-w-0 bg-[#edf5fa]">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
+          <div className="flex items-center gap-3">
+            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+            <span className="text-sm font-medium text-slate-700">My stories</span>
+          </div>
+
+          <Button
+            size="sm"
+            className="bg-sky-800 hover:bg-sky-900"
+            onClick={() => navigate("/posts/create")}
+          >
+            <PenLine className="mr-2 size-4" />
+            Write a story
+          </Button>
+        </header>
+
+        <main className="w-full px-5 pb-10 pt-8 sm:px-8 lg:px-12">
+          <div className="mx-auto w-full max-w-4xl">
+            <section className="mb-8">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
+                YOUR SPACE
+              </p>
+              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+                My stories
+              </h1>
+              <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">
+                Manage the ideas and stories you have shared.
+              </p>
+
+              <div className="mt-7 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3">
+                  <Search className="size-4 shrink-0 text-sky-700" />
+                  <Input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search my stories..."
+                    aria-label="Search my stories"
+                    className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+                  />
+                  {search && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSearch("")}
+                      className="text-slate-500 hover:bg-sky-100"
+                    >
+                      Clear
+                    </Button>
+                  )}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+                  <span className="text-xs font-medium text-slate-500">Sort by</span>
+                  <Button
+                    variant={sort === "latest" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSort("latest")}
+                    className={
+                      sort === "latest"
+                        ? "bg-sky-800 hover:bg-sky-900"
+                        : "border-sky-200 bg-white"
+                    }
+                  >
+                    Latest
+                  </Button>
+                  <Button
+                    variant={sort === "oldest" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSort("oldest")}
+                    className={
+                      sort === "oldest"
+                        ? "bg-sky-800 hover:bg-sky-900"
+                        : "border-sky-200 bg-white"
+                    }
+                  >
+                    Oldest
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            {loading && (
+              <div className="py-20 text-center text-sm text-slate-500">
+                Loading your stories...
+              </div>
+            )}
+
+            {!loading && error && (
+              <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-sm text-red-700">
+                {error}
+              </div>
+            )}
+
+            {!loading && !error && filteredPosts.length === 0 && (
+              <div className="rounded-2xl border border-sky-100 bg-white/75 px-6 py-16 text-center">
+                <Search className="mx-auto mb-4 size-7 text-sky-700" />
+                <h2 className="text-lg font-semibold text-slate-800">
+                  {search ? "No stories found" : "You have not written any stories yet"}
+                </h2>
+                <p className="mt-2 text-sm text-slate-500">
+                  {search
+                    ? "Try a different search term."
+                    : "Start your first story and share it with the community."}
+                </p>
+                {search ? (
+                  <Button
+                    variant="link"
+                    onClick={() => setSearch("")}
+                    className="mt-2 text-sky-800"
+                  >
+                    Clear search
+                  </Button>
+                ) : (
+                  <Button
+                    className="mt-5 bg-sky-800 hover:bg-sky-900"
+                    onClick={() => navigate("/posts/create")}
+                  >
+                    <PenLine className="mr-2 size-4" />
+                    Write your first story
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {!loading && !error && filteredPosts.length > 0 && (
+              <section>
+                <div className="mb-5 flex items-end justify-between">
+                  <h2 className="text-xl font-semibold text-slate-900">
+                    {myPosts.length} {myPosts.length === 1 ? "story" : "stories"}
+                  </h2>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border border-sky-100 bg-white/75">
+                  {filteredPosts.map((post, index) => (
+                    <article
+                      key={post.id}
+                      className={
+                        "p-5 sm:p-6 " +
+                        (index !== filteredPosts.length - 1
+                          ? "border-b border-sky-100"
+                          : "")
+                      }
+                    >
+                      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <Link
+                            to={`/posts/${post.id}`}
+                            className="text-xl font-semibold tracking-tight text-slate-900 hover:text-sky-800 sm:text-2xl"
+                          >
+                            {post.title}
+                          </Link>
+
+                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                            <span className="inline-flex items-center gap-1.5">
+                              <CalendarDays className="size-3.5 text-sky-700" />
+                              {formatDate(post.createdAt)}
+                            </span>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Clock3 className="size-3.5 text-sky-700" />
+                              {getReadingTime(post.content)} min read
+                            </span>
+                            {post.updatedAt && (
+                              <span>Updated {formatDate(post.updatedAt)}</span>
+                            )}
+                          </div>
+
+                          <p className="mt-4 max-w-2xl line-clamp-2 text-sm leading-6 text-slate-500">
+                            {getExcerpt(post.content) || "No excerpt available."}
+                          </p>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(`/posts/${post.id}/edit`)}
+                            className="border-sky-200 bg-white text-slate-700 hover:bg-sky-50"
+                          >
+                            <Edit3 className="mr-2 size-4" />
+                            Edit
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(post.id)}
+                            disabled={deletingId === post.id}
+                            className="border-red-200 bg-white text-red-600 hover:bg-red-50"
+                          >
+                            <Trash2 className="mr-2 size-4" />
+                            {deletingId === post.id ? "Deleting..." : "Delete"}
+                          </Button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </main>
+      </SidebarInset>
+    </SidebarProvider>
+  );
+}

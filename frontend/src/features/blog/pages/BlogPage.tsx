@@ -1,4 +1,15 @@
-import { ArrowUpRight, BookOpen, Clock3, Search } from "lucide-react";
+
+import {
+  ArrowUpRight,
+  BookOpen,
+  CalendarDays,
+  Clock3,
+  Search,
+  UserRound,
+} from "lucide-react";
+import { Markdown } from "@tiptap/markdown";
+import { EditorContent, useEditor } from "@tiptap/react";
+import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
@@ -14,7 +25,50 @@ import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
 type SortOption = "latest" | "oldest";
+
 const currentYear = new Date().getFullYear();
+
+interface PostExcerptProps {
+  content: string;
+}
+
+function PostExcerpt({ content }: PostExcerptProps) {
+  const editor = useEditor(
+    {
+      extensions: [StarterKit, Markdown],
+      content,
+      contentType: "markdown",
+      editable: false,
+      immediatelyRender: false,
+      editorProps: {
+        attributes: {
+          class:
+            "max-w-none text-sm leading-7 text-slate-500 " +
+            "[&_p]:mb-3 [&_p:last-child]:mb-0 " +
+            "[&_h1]:mb-3 [&_h1]:mt-4 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-slate-800 " +
+            "[&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-800 " +
+            "[&_h3]:mb-2 [&_h3]:mt-3 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-slate-800 " +
+            "[&_strong]:font-semibold [&_strong]:text-slate-700 " +
+            "[&_em]:italic " +
+            "[&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 " +
+            "[&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 " +
+            "[&_li]:mb-1 " +
+            "[&_blockquote]:border-l-2 [&_blockquote]:border-sky-200 [&_blockquote]:pl-4 [&_blockquote]:italic " +
+            "[&_a]:text-sky-700 [&_a]:underline",
+        },
+      },
+    },
+    [content],
+  );
+
+  if (!editor) return null;
+
+  return (
+    <div className="line-clamp-5 overflow-hidden">
+      <EditorContent editor={editor} />
+    </div>
+  );
+}
 
 export default function BlogPage() {
   const posts = useBlogStore((state) => state.posts);
@@ -27,6 +81,7 @@ export default function BlogPage() {
 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<SortOption>("latest");
+
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -74,11 +129,11 @@ export default function BlogPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
           <div className="flex items-center gap-3">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-            <div className="hidden h-5 w-px bg-sky-200 sm:block md:hidden" />
-            <span className="text-xs text-slate-500 pl-6 sm:text-sm">
+
+            <span className="text-sm text-slate-500">
               {isAuthenticated
                 ? `Welcome back, ${user?.firstName ?? ""}`
                 : "Your daily dose of inspiration"}
@@ -98,7 +153,7 @@ export default function BlogPage() {
             <Button
               variant="outline"
               size="sm"
-              className="border-sky-200 bg-white/60"
+              className="border-sky-200 bg-white/70"
               onClick={() => navigate("/login")}
             >
               Log in
@@ -106,178 +161,187 @@ export default function BlogPage() {
           )}
         </header>
 
-        <main className="w-full max-w-none px-5 py-5 sm:px-8 lg:px-12">
-          <section className="mb-6">
-            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-sky-700">
-              THE FOLIO JOURNAL
-            </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
-              Explore stories
-            </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-5 text-slate-500">
-              Find a fresh perspective from writers in the community.
-            </p>
+        <main className="w-full px-5 pb-10 pt-0 sm:px-8 lg:px-12">
+          <div className="mx-auto w-full max-w-3xl">
+            {/* Page heading */}
+            <section className="mb-12">
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
+                THE FOLIO JOURNAL
+              </p>
 
-            <div className="mt-4 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
-              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3">
-                <Search className="size-4 shrink-0 text-sky-700" />
-                <Input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search stories, ideas or authors..."
-                  aria-label="Search stories, ideas or authors"
-                  className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-                />
-                {search && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setSearch("")}
-                    className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
-                  >
-                    Clear
-                  </Button>
-                )}
-              </div>
+              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+                Explore stories.
+              </h1>
 
-              <div className="flex shrink-0 items-center gap-2 sm:pl-2">
-                <span className="text-xs font-medium text-slate-500">
-                  Sort by
-                </span>
-                <Button
-                  variant={sort === "latest" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSort("latest")}
-                  className={
-                    sort === "latest"
-                      ? "bg-sky-800 hover:bg-sky-900"
-                      : "border-sky-200 bg-white"
-                  }
-                >
-                  Latest
-                </Button>
-                <Button
-                  variant={sort === "oldest" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setSort("oldest")}
-                  className={
-                    sort === "oldest"
-                      ? "bg-sky-800 hover:bg-sky-900"
-                      : "border-sky-200 bg-white"
-                  }
-                >
-                  Oldest
-                </Button>
-              </div>
-            </div>
-          </section>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">
+                Discover ideas, perspectives and experiences shared by
+                writers in our community.
+              </p>
 
-          <section id="posts" className="scroll-mt-20">
-            <div className="mb-4 flex items-end justify-between gap-4">
-              <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-                  All stories
-                </h2>
-                <p className="mt-1 text-sm text-slate-500">
-                  {filteredPosts.length}{" "}
-                  {filteredPosts.length === 1 ? "story" : "stories"}
-                </p>
-              </div>
-            </div>
+              {/* Search and sorting */}
+              <div className="mt-7 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3">
+                  <Search className="size-4 shrink-0 text-sky-700" />
 
-            {loading && (
-              <div className="py-20 text-center text-sm text-slate-500">
-                Loading stories...
-              </div>
-            )}
+                  <Input
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search stories, ideas or authors..."
+                    aria-label="Search stories, ideas or authors"
+                    className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+                  />
 
-            {!loading && error && (
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
-                {error}
-              </div>
-            )}
-
-            {!loading && !error && filteredPosts.length === 0 && (
-              <div className="rounded-2xl border border-sky-100 bg-white/60 px-6 py-16 text-center">
-                <Search className="mx-auto mb-4 size-8 text-sky-700" />
-                <h3 className="text-lg font-semibold text-slate-800">
-                  No stories found
-                </h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Try a different search term.
-                </p>
-                {search && (
-                  <Button
-                    variant="link"
-                    onClick={() => setSearch("")}
-                    className="mt-2 text-sky-800"
-                  >
-                    Clear search
-                  </Button>
-                )}
-              </div>
-            )}
-
-            {!loading && !error && filteredPosts.length > 0 && (
-              <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-                {filteredPosts.map((post, index) => (
-                  <Link
-                    key={post.id}
-                    to={`/posts/${post.id}`}
-                    className="group flex min-h-[290px] flex-col overflow-hidden rounded-2xl border border-sky-100 bg-white shadow-sm transition-all hover:-translate-y-1 hover:shadow-lg"
-                  >
-                    <div
-                      className={`relative flex h-32 items-center justify-between overflow-hidden p-6 ${
-                        index % 3 === 0
-                          ? "bg-gradient-to-br from-sky-100 to-blue-200"
-                          : index % 3 === 1
-                            ? "bg-gradient-to-br from-cyan-100 to-sky-200"
-                            : "bg-gradient-to-br from-blue-100 to-indigo-100"
-                      }`}
+                  {search && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setSearch("")}
+                      className="text-slate-500 hover:bg-sky-100"
                     >
-                      <span className="text-5xl font-semibold tracking-tighter text-sky-900/15">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <div className="flex size-11 items-center justify-center rounded-full border border-white/60 bg-white/40 text-sky-900">
-                        <BookOpen className="size-5" />
-                      </div>
-                    </div>
+                      Clear
+                    </Button>
+                  )}
+                </div>
 
-                    <div className="flex flex-1 flex-col p-6">
-                      <div className="mb-3 flex items-center gap-2 text-xs text-slate-400">
-                        <span>{formatDate(post.createdAt)}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock3 className="size-3" />
+                <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+                  <span className="text-xs font-medium text-slate-500">
+                    Sort by
+                  </span>
+
+                  <Button
+                    variant={sort === "latest" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSort("latest")}
+                    className={
+                      sort === "latest"
+                        ? "bg-sky-800 hover:bg-sky-900"
+                        : "border-sky-200 bg-white"
+                    }
+                  >
+                    Latest
+                  </Button>
+
+                  <Button
+                    variant={sort === "oldest" ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => setSort("oldest")}
+                    className={
+                      sort === "oldest"
+                        ? "bg-sky-800 hover:bg-sky-900"
+                        : "border-sky-200 bg-white"
+                    }
+                  >
+                    Oldest
+                  </Button>
+                </div>
+              </div>
+            </section>
+
+            {/* Blog feed */}
+            <section id="posts" className="scroll-mt-20">
+              <div className="mb-8 flex items-end justify-between">
+                <div>
+                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                    All stories
+                  </h2>
+
+                  <p className="mt-1 text-xs text-slate-500">
+                    {filteredPosts.length}{" "}
+                    {filteredPosts.length === 1 ? "story" : "stories"}
+                  </p>
+                </div>
+              </div>
+
+              {loading && (
+                <div className="py-20 text-center text-sm text-slate-500">
+                  Loading stories...
+                </div>
+              )}
+
+              {!loading && error && (
+                <div className="py-8 text-sm text-red-700">{error}</div>
+              )}
+
+              {!loading && !error && filteredPosts.length === 0 && (
+                <div className="py-16 text-center">
+                  <Search className="mx-auto mb-4 size-7 text-sky-700" />
+
+                  <h3 className="text-lg font-semibold text-slate-800">
+                    No stories found
+                  </h3>
+
+                  <p className="mt-2 text-sm text-slate-500">
+                    Try a different search term.
+                  </p>
+
+                  {search && (
+                    <Button
+                      variant="link"
+                      onClick={() => setSearch("")}
+                      className="mt-2 text-sky-800"
+                    >
+                      Clear search
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              {!loading && !error && filteredPosts.length > 0 && (
+                <div>
+                  {filteredPosts.map((post, index) => (
+                    <article key={post.id} className="py-8 first:pt-0">
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                        <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
+                          <UserRound className="size-3.5 text-sky-700" />
+                          {post.author}
+                        </span>
+
+                        <span className="inline-flex items-center gap-1.5">
+                          <CalendarDays className="size-3.5 text-sky-700" />
+                          {formatDate(post.createdAt)}
+                        </span>
+
+                        <span className="inline-flex items-center gap-1.5">
+                          <Clock3 className="size-3.5 text-sky-700" />
                           {getReadingTime(post.content)} min read
                         </span>
                       </div>
 
-                      <h3 className="line-clamp-2 text-lg font-semibold leading-snug text-slate-900 transition-colors group-hover:text-sky-800">
-                        {post.title}
-                      </h3>
+                      <Link
+                        to={`/posts/${post.id}`}
+                        className="mt-4 block w-fit max-w-full"
+                      >
+                        <h3 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">
+                          {post.title}
+                        </h3>
+                      </Link>
 
-                      <p className="mt-3 line-clamp-3 text-sm leading-6 text-slate-500">
-                        {post.content}
-                      </p>
-
-                      <div className="mt-auto flex items-center justify-between border-t border-slate-100 pt-5">
-                        <span className="text-xs font-medium text-slate-600">
-                          {post.author}
-                        </span>
-                        <ArrowUpRight className="size-4 text-slate-400 transition-transform group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-sky-700" />
+                      <div className="mt-4 max-w-2xl">
+                        <PostExcerpt content={post.content} />
                       </div>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
 
-          <footer className="mt-12 flex flex-col gap-3 border-t border-sky-200 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {currentYear} Folio. Ideas worth sharing.</p>
-            <p>Made for curious minds.</p>
-          </footer>
+                      <Link
+                        to={`/posts/${post.id}`}
+                        className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sky-800"
+                      >
+                        Continue reading
+                        <ArrowUpRight className="size-4" />
+                      </Link>
+
+                      {index !== filteredPosts.length - 1 && (
+                        <div className="mt-8 border-b border-sky-200/70" />
+                      )}
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <footer className="mt-14 flex flex-col gap-3 border-t border-sky-200/70 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+              <p>© {currentYear} Folio. Ideas worth sharing.</p>
+              <p>Made for curious minds.</p>
+            </footer>
+          </div>
         </main>
       </SidebarInset>
     </SidebarProvider>

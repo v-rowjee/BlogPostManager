@@ -137,6 +137,7 @@ public class BlogPostService : IBlogPostService
             Title = post.Title,
             Content = post.Content,
             Author = post.User?.FirstName ?? "Unknown",
+            UserId = post.UserId,
             CreatedAt = post.CreatedAt,
             UpdatedAt = post.UpdatedAt
         };

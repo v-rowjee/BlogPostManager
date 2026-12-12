@@ -9,6 +9,7 @@ import BlogPostPage from "@/features/blog/pages/BlogPostPage";
 // Protected pages
 import CreatePostPage from "@/features/blog/pages/CreatePostPage";
 import EditPostPage from "@/features/blog/pages/EditPostPage";
+import MyPostsPage from "@/features/blog/pages/MyPostsPage";
 
 // Shared components
 import ProtectedRoute from "@/components/shared/ProtectedRoute";
@@ -28,6 +29,7 @@ export function AppRoutes() {
         <Route element={<ProtectedRoute />}>
           <Route path="/posts/create" element={<CreatePostPage />} />
           <Route path="/posts/:id/edit" element={<EditPostPage />} />
+          <Route path="/my-posts" element={<MyPostsPage />} />
         </Route>
 
         {/* Fallback */}
