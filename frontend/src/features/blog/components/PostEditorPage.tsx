@@ -106,8 +106,8 @@ export default function PostEditorPage({
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#f3f8fc]">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-[#f3f8fc]/90 px-4 backdrop-blur-xl sm:px-8 md:bg-transparent md:backdrop-blur-none">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-[#f3f8fc]/90 px-4 py-2 backdrop-blur-xl sm:px-8 md:h-16 md:flex-nowrap md:py-0 md:bg-transparent md:backdrop-blur-none">
+          <div className="order-1 flex items-center gap-3 md:order-none">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
             <Button
               variant="ghost"
@@ -124,124 +124,125 @@ export default function PostEditorPage({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().undo().run()}
-                disabled={!editor?.can().undo()}
-                className="text-slate-500 hover:bg-sky-50"
-                aria-label="Undo"
-                title="Undo"
-              >
-                <Undo2 />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => editor?.chain().focus().redo().run()}
-                disabled={!editor?.can().redo()}
-                className="text-slate-500 hover:bg-sky-50"
-                aria-label="Redo"
-                title="Redo"
-              >
-                <Redo2 />
-              </Button>
-              <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
-
-              <div className="hidden sm:block">
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
-                      />
-                    }
-                  >
-                    {currentStyle}
-                    <ChevronDown className="size-3.5" />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start" className="min-w-40">
-                    {[
-                      { label: "Paragraph", value: "paragraph" },
-                      { label: "Heading 1", value: "1" },
-                      { label: "Heading 2", value: "2" },
-                      { label: "Heading 3", value: "3" },
-                    ].map((item) => (
-                      <DropdownMenuItem
-                        key={item.value}
-                        onClick={() => setTextStyle(item.value)}
-                        className="focus:bg-sky-100 focus:text-sky-900"
-                      >
-                        {item.label}
-                        {currentStyle === item.label && (
-                          <Check className="ml-auto size-4" />
-                        )}
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-                <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
-              </div>
-
-              {[
-                {
-                  label: "Bold",
-                  icon: Bold,
-                  active: "bold",
-                  action: () => editor?.chain().focus().toggleBold().run(),
-                },
-                {
-                  label: "Italic",
-                  icon: Italic,
-                  active: "italic",
-                  action: () => editor?.chain().focus().toggleItalic().run(),
-                },
-                {
-                  label: "Bullet list",
-                  icon: List,
-                  active: "bulletList",
-                  action: () => editor?.chain().focus().toggleBulletList().run(),
-                },
-                {
-                  label: "Numbered list",
-                  icon: ListOrdered,
-                  active: "orderedList",
-                  action: () => editor?.chain().focus().toggleOrderedList().run(),
-                },
-                {
-                  label: "Quote",
-                  icon: Quote,
-                  active: "blockquote",
-                  action: () => editor?.chain().focus().toggleBlockquote().run(),
-                },
-              ].map(({ label, icon: Icon, active, action }) => (
+          <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto">
+            <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-lg md:flex-none md:overflow-visible">
+              <div className="flex w-max flex-nowrap items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
                 <Button
-                  key={label}
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  onClick={action}
-                  disabled={!editor}
-                  aria-pressed={editor?.isActive(active) ?? false}
-                  className={
-                    editor?.isActive(active)
-                      ? "bg-sky-100 text-sky-900"
-                      : "text-slate-500 hover:bg-sky-50"
-                  }
-                  aria-label={label}
+                  onClick={() => editor?.chain().focus().undo().run()}
+                  disabled={!editor?.can().undo()}
+                  className="text-slate-500 hover:bg-sky-50"
+                  aria-label="Undo"
+                  title="Undo"
                 >
-                  <Icon />
+                  <Undo2 />
                 </Button>
-              ))}
-            </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => editor?.chain().focus().redo().run()}
+                  disabled={!editor?.can().redo()}
+                  className="text-slate-500 hover:bg-sky-50"
+                  aria-label="Redo"
+                  title="Redo"
+                >
+                  <Redo2 />
+                </Button>
+                <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
 
+                <div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
+                        />
+                      }
+                    >
+                      {currentStyle}
+                      <ChevronDown className="size-3.5" />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start" className="min-w-40">
+                      {[
+                        { label: "Paragraph", value: "paragraph" },
+                        { label: "Heading 1", value: "1" },
+                        { label: "Heading 2", value: "2" },
+                        { label: "Heading 3", value: "3" },
+                      ].map((item) => (
+                        <DropdownMenuItem
+                          key={item.value}
+                          onClick={() => setTextStyle(item.value)}
+                          className="focus:bg-sky-100 focus:text-sky-900"
+                        >
+                          {item.label}
+                          {currentStyle === item.label && (
+                            <Check className="ml-auto size-4" />
+                          )}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                  <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
+                </div>
+
+                {[
+                  {
+                    label: "Bold",
+                    icon: Bold,
+                    active: "bold",
+                    action: () => editor?.chain().focus().toggleBold().run(),
+                  },
+                  {
+                    label: "Italic",
+                    icon: Italic,
+                    active: "italic",
+                    action: () => editor?.chain().focus().toggleItalic().run(),
+                  },
+                  {
+                    label: "Bullet list",
+                    icon: List,
+                    active: "bulletList",
+                    action: () => editor?.chain().focus().toggleBulletList().run(),
+                  },
+                  {
+                    label: "Numbered list",
+                    icon: ListOrdered,
+                    active: "orderedList",
+                    action: () => editor?.chain().focus().toggleOrderedList().run(),
+                  },
+                  {
+                    label: "Quote",
+                    icon: Quote,
+                    active: "blockquote",
+                    action: () => editor?.chain().focus().toggleBlockquote().run(),
+                  },
+                ].map(({ label, icon: Icon, active, action }) => (
+                  <Button
+                    key={label}
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={action}
+                    disabled={!editor}
+                    aria-pressed={editor?.isActive(active) ?? false}
+                    className={
+                      editor?.isActive(active)
+                        ? "bg-sky-100 text-sky-900"
+                        : "text-slate-500 hover:bg-sky-50"
+                    }
+                    aria-label={label}
+                  >
+                    <Icon />
+                  </Button>
+                ))}
+              </div>
+            </div>
             <AIAssistant
               editor={editor}
               title={title}
@@ -249,7 +250,7 @@ export default function PostEditorPage({
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="order-2 ml-auto flex items-center gap-2 md:order-none md:ml-0">
             <Button
               type="button"
               variant="ghost"
