@@ -71,6 +71,28 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [HttpPost("google")]
+    public async Task<ActionResult<AuthResponseDto>> GoogleLogin(
+        [FromBody] GoogleSignInDto dto)
+    {
+        var result = await _authService.GoogleLoginAsync(dto.Credential);
+
+        if (result is null)
+        {
+            return Unauthorized(new
+            {
+                message = "Google sign-in could not be verified."
+            });
+        }
+
+        _logger.LogInformation(
+            "User {UserId} signed in with Google.",
+            result.UserId);
+
+        return Ok(result);
+    }
+
+    [AllowAnonymous]
     [HttpPost("refresh")]
     public async Task<ActionResult<AuthResponseDto>> Refresh(
         [FromBody] RefreshTokenRequestDto dto)

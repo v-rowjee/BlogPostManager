@@ -87,6 +87,36 @@ public class AuthControllerTests
     }
 
     [Fact]
+    public async Task GoogleLogin_WhenCredentialIsValid_ReturnsOkResponse()
+    {
+        var dto = new GoogleSignInDto { Credential = "google-credential" };
+        var response = new AuthResponseDto
+        {
+            UserId = "user-1",
+            Email = "writer@example.com"
+        };
+        _service.Setup(service => service.GoogleLoginAsync(dto.Credential))
+            .ReturnsAsync(response);
+
+        var result = await _controller.GoogleLogin(dto);
+
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Same(response, ok.Value);
+    }
+
+    [Fact]
+    public async Task GoogleLogin_WhenCredentialIsInvalid_ReturnsUnauthorized()
+    {
+        var dto = new GoogleSignInDto { Credential = "invalid-credential" };
+        _service.Setup(service => service.GoogleLoginAsync(dto.Credential))
+            .ReturnsAsync((AuthResponseDto?)null);
+
+        var result = await _controller.GoogleLogin(dto);
+
+        Assert.IsType<UnauthorizedObjectResult>(result.Result);
+    }
+
+    [Fact]
     public async Task Refresh_WhenTokenIsValid_ReturnsOkResponse()
     {
         var dto = new RefreshTokenRequestDto

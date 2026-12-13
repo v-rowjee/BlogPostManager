@@ -2,6 +2,8 @@ FROM node:24-alpine AS build
 
 WORKDIR /app
 
+ARG VITE_GOOGLE_CLIENT_ID
+
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 

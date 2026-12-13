@@ -17,5 +17,10 @@ export const authService = {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  googleLogin: (credential: string) =>
+    apiRequest<AuthenticationResponse>("/auth/google", {
+      method: "POST",
+      body: JSON.stringify({ credential }),
+    }),
   getCurrentUser: (token: string) => apiRequest<CurrentUser>("/Auth/me", { token }),
 };

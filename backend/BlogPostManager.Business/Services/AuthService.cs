@@ -20,13 +20,16 @@ public class AuthService : IAuthService
 
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IConfiguration _configuration;
+    private readonly IGoogleTokenValidator _googleTokenValidator;
 
     public AuthService(
         UserManager<ApplicationUser> userManager,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IGoogleTokenValidator googleTokenValidator)
     {
         _userManager = userManager;
         _configuration = configuration;
+        _googleTokenValidator = googleTokenValidator;
     }
 
     public async Task<AuthResponseDto?> RegisterAsync(RegisterDto dto)
@@ -69,6 +72,79 @@ public class AuthService : IAuthService
 
         if (!passwordValid)
             return null;
+
+        return await GenerateTokenAsync(user);
+    }
+
+    public async Task<AuthResponseDto?> GoogleLoginAsync(string credential)
+    {
+        if (string.IsNullOrWhiteSpace(credential))
+            return null;
+
+        var googleUser = await _googleTokenValidator.ValidateAsync(credential);
+        if (googleUser is null)
+            return null;
+
+        var loginInfo = new UserLoginInfo(
+            "Google",
+            googleUser.Subject,
+            "Google");
+        var user = await _userManager.FindByLoginAsync(
+            loginInfo.LoginProvider,
+            loginInfo.ProviderKey);
+
+        if (user is null)
+        {
+            var email = googleUser.Email.Trim();
+            user = await _userManager.FindByEmailAsync(email);
+            var createdUser = false;
+
+            if (user is null)
+            {
+                var name = email.Split('@', 2)[0];
+                user = new ApplicationUser
+                {
+                    UserName = email,
+                    Email = email,
+                    FirstName = string.IsNullOrWhiteSpace(googleUser.FirstName)
+                        ? name
+                        : googleUser.FirstName.Trim(),
+                    LastName = googleUser.LastName?.Trim() ?? string.Empty
+                };
+
+                var createResult = await _userManager.CreateAsync(user);
+                if (!createResult.Succeeded)
+                    return null;
+
+                createdUser = true;
+            }
+
+            var linkResult = await _userManager.AddLoginAsync(user, loginInfo);
+            if (!linkResult.Succeeded)
+            {
+                var linkedUser = await _userManager.FindByLoginAsync(
+                    loginInfo.LoginProvider,
+                    loginInfo.ProviderKey);
+                if (linkedUser is not null)
+                {
+                    user = linkedUser;
+                }
+                else
+                {
+                    if (createdUser)
+                    {
+                        var deleteResult = await _userManager.DeleteAsync(user);
+                        if (!deleteResult.Succeeded)
+                        {
+                            throw new InvalidOperationException(
+                                "The unlinked Google account could not be removed.");
+                        }
+                    }
+
+                    return null;
+                }
+            }
+        }
 
         return await GenerateTokenAsync(user);
     }

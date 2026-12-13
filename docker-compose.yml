@@ -30,6 +30,7 @@ services:
       ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection in the root .env file}
       Jwt__SecretKey: ${Jwt__SecretKey:?Set Jwt__SecretKey in the root .env file}
       Groq__ApiKey: ${Groq__ApiKey:-}
+      Google__ClientId: ${Google__ClientId:-}
     ports:
       - "8080:8080"
     depends_on:
@@ -42,6 +43,8 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
     ports:
       - "3000:80"
     depends_on:

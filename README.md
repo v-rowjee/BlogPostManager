@@ -10,7 +10,7 @@ Implemented features include:
 
 - Public story feed with search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
 - Public Markdown story pages.
-- Account registration, login, profile, and refreshable access tokens.
+- Account registration, password and Google sign-in, profile, and refreshable access tokens.
 - Authenticated post creation, editing, and deletion, restricted to each post's owner.
 - A rich-text/Markdown editor with formatting, undo/redo, and AI suggestions.
 - AI writing actions: improve, continue, summarise, suggest titles, and change tone.
@@ -78,7 +78,7 @@ The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled 
 
 ### Writing and account management
 
-- Register and sign in with an email and password.
+- Register and sign in with an email and password or Google.
 - Create, edit, and delete your own stories.
 - Manage stories from **My stories**, including search, sorting, and delete confirmation.
 - View a profile summary with published-story count, estimated reading time, and recent stories.
@@ -128,9 +128,13 @@ Copy the root template to `.env` for Docker Compose. Do not commit `.env` or put
 | `POSTGRES_PASSWORD` | Yes for Compose | Password used when the PostgreSQL container initializes. It must match the password in the connection string. |
 | `Jwt__SecretKey` | Yes for the API | Secret used to sign and validate access tokens. Keep it private and use a strong key (at least 32 bytes). |
 | `Groq__ApiKey` | No | Server-side Groq key. Without it, AI endpoints respond that the assistant is not configured. The API also recognizes `GROQ_API_KEY`. |
+| `Google__ClientId` | No | Google OAuth web client ID used by the API to verify Google ID tokens. |
+| `VITE_GOOGLE_CLIENT_ID` | No | The same public Google OAuth web client ID, embedded in the frontend at build time. |
 | `VITE_API_URL` | Frontend only | Public API base URL used by Vite builds, without a trailing slash. The Compose/Nginx setup instead proxies `/api` internally. |
 
 The checked-in `appsettings.json` supplies the JWT issuer (`BlogPostManager`), audience (`BlogPostManager.Client`), access-token lifetime (60 minutes), refresh-token lifetime (30 days), and Groq base URL/model. They can be overridden with standard .NET configuration variables such as `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes`, `Jwt__RefreshTokenExpirationDays`, `Groq__BaseUrl`, and `Groq__Model`.
+
+To enable Google sign-in, create a Google OAuth client ID for a web application and add the frontend's local and deployed origins as authorized JavaScript origins. Set that client ID as both `Google__ClientId` for the API and `VITE_GOOGLE_CLIENT_ID` for the frontend. The frontend value is public and is embedded during the build; the API independently verifies the ID token and requires a verified email. Docker Compose reads both values from the root `.env`; configure the corresponding API and frontend build environment variables when deploying separately.
 
 Compose sets `ASPNETCORE_ENVIRONMENT=Development` and `ASPNETCORE_HTTP_PORTS=8080` for the API. The API Dockerfile's default is port 10000, which is used by the Render Docker deployment.
 

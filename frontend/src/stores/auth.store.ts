@@ -10,6 +10,7 @@ interface AuthState {
   isAuthenticated: boolean;
   setSession: (response: AuthenticationResponse) => void;
   login: (data: LoginRequest) => Promise<void>;
+  googleLogin: (credential: string) => Promise<void>;
   register: (data: RegisterRequest) => Promise<void>;
   logout: () => void;
 }
@@ -32,6 +33,9 @@ export const useAuthStore = create<AuthState>()(persist((set) => ({
   setSession: (response) => set(getSessionState(response)),
   login: async (data) => {
     set(getSessionState(await authService.login(data)));
+  },
+  googleLogin: async (credential) => {
+    set(getSessionState(await authService.googleLogin(credential)));
   },
   register: async (data) => {
     set(getSessionState(await authService.register(data)));

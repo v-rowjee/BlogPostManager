@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
+using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
+using BlogPostManager.Business.Interfaces;
 using BlogPostManager.Business.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -56,7 +58,7 @@ public class AuthServiceTests
                 It.IsAny<string>()))
             .ReturnsAsync(IdentityResult.Success);
 
-        var service = new AuthService(userManager.Object, CreateConfiguration());
+        var service = CreateAuthService(userManager.Object);
 
         var response = await service.RefreshAsync(userId, refreshToken);
 
@@ -101,7 +103,7 @@ public class AuthServiceTests
                 tokenName))
             .ReturnsAsync($"{DateTime.UtcNow.AddDays(1).Ticks}.{new string('0', 64)}");
 
-        var service = new AuthService(userManager.Object, CreateConfiguration());
+        var service = CreateAuthService(userManager.Object);
 
         var response = await service.RefreshAsync(
             userId,
@@ -112,6 +114,128 @@ public class AuthServiceTests
             manager => manager.SetAuthenticationTokenAsync(
                 It.IsAny<ApplicationUser>(),
                 It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<string>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_WithExistingGoogleLogin_IssuesTokens()
+    {
+        var googleUser = new GoogleUserInfo(
+            "google-subject",
+            "writer@example.com",
+            "Writer",
+            "Person");
+        var user = new ApplicationUser
+        {
+            Id = "user-1",
+            UserName = googleUser.Email,
+            Email = googleUser.Email,
+            FirstName = googleUser.FirstName!,
+            LastName = googleUser.LastName!
+        };
+        var userManager = CreateUserManager();
+        var tokenValidator = new Mock<IGoogleTokenValidator>();
+        tokenValidator
+            .Setup(validator => validator.ValidateAsync("google-credential"))
+            .ReturnsAsync(googleUser);
+        userManager
+            .Setup(manager => manager.FindByLoginAsync("Google", googleUser.Subject))
+            .ReturnsAsync(user);
+        userManager
+            .Setup(manager => manager.SetAuthenticationTokenAsync(
+                user,
+                "BlogPostManager",
+                It.IsAny<string>(),
+                It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var service = CreateAuthService(userManager.Object, tokenValidator.Object);
+
+        var response = await service.GoogleLoginAsync("google-credential");
+
+        Assert.NotNull(response);
+        Assert.Equal(user.Id, response.UserId);
+        Assert.Equal(user.Email, response.Email);
+        userManager.Verify(
+            manager => manager.AddLoginAsync(
+                It.IsAny<ApplicationUser>(),
+                It.IsAny<UserLoginInfo>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_WithNewGoogleUser_CreatesAndLinksAccount()
+    {
+        var googleUser = new GoogleUserInfo(
+            "google-subject",
+            "writer@example.com",
+            "Writer",
+            "Person");
+        var userManager = CreateUserManager();
+        var tokenValidator = new Mock<IGoogleTokenValidator>();
+        tokenValidator
+            .Setup(validator => validator.ValidateAsync("google-credential"))
+            .ReturnsAsync(googleUser);
+        userManager
+            .Setup(manager => manager.FindByLoginAsync("Google", googleUser.Subject))
+            .ReturnsAsync((ApplicationUser?)null);
+        userManager
+            .Setup(manager => manager.FindByEmailAsync(googleUser.Email))
+            .ReturnsAsync((ApplicationUser?)null);
+        userManager
+            .Setup(manager => manager.CreateAsync(It.IsAny<ApplicationUser>()))
+            .ReturnsAsync(IdentityResult.Success);
+        userManager
+            .Setup(manager => manager.AddLoginAsync(
+                It.IsAny<ApplicationUser>(),
+                It.IsAny<UserLoginInfo>()))
+            .ReturnsAsync(IdentityResult.Success);
+        userManager
+            .Setup(manager => manager.SetAuthenticationTokenAsync(
+                It.IsAny<ApplicationUser>(),
+                "BlogPostManager",
+                It.IsAny<string>(),
+                It.IsAny<string>()))
+            .ReturnsAsync(IdentityResult.Success);
+
+        var service = CreateAuthService(userManager.Object, tokenValidator.Object);
+
+        var response = await service.GoogleLoginAsync("google-credential");
+
+        Assert.NotNull(response);
+        Assert.Equal(googleUser.Email, response.Email);
+        userManager.Verify(
+            manager => manager.CreateAsync(It.Is<ApplicationUser>(
+                created => created.UserName == googleUser.Email &&
+                    created.FirstName == googleUser.FirstName &&
+                    created.LastName == googleUser.LastName)),
+            Times.Once);
+        userManager.Verify(
+            manager => manager.AddLoginAsync(
+                It.IsAny<ApplicationUser>(),
+                It.Is<UserLoginInfo>(login =>
+                    login.LoginProvider == "Google" &&
+                    login.ProviderKey == googleUser.Subject)),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task GoogleLoginAsync_WithInvalidCredential_DoesNotLookUpUser()
+    {
+        var userManager = CreateUserManager();
+        var tokenValidator = new Mock<IGoogleTokenValidator>();
+        tokenValidator
+            .Setup(validator => validator.ValidateAsync("invalid-credential"))
+            .ReturnsAsync((GoogleUserInfo?)null);
+        var service = CreateAuthService(userManager.Object, tokenValidator.Object);
+
+        var response = await service.GoogleLoginAsync("invalid-credential");
+
+        Assert.Null(response);
+        userManager.Verify(
+            manager => manager.FindByLoginAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>()),
             Times.Never);
@@ -131,6 +255,14 @@ public class AuthServiceTests
             null!,
             NullLogger<UserManager<ApplicationUser>>.Instance);
     }
+
+    private static AuthService CreateAuthService(
+        UserManager<ApplicationUser> userManager,
+        IGoogleTokenValidator? tokenValidator = null) =>
+        new(
+            userManager,
+            CreateConfiguration(),
+            tokenValidator ?? Mock.Of<IGoogleTokenValidator>());
 
     private static IConfiguration CreateConfiguration() =>
         new ConfigurationBuilder()
