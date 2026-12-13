@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ChevronUp,
   House,
   LogIn,
   LogOut,
@@ -10,6 +11,12 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Sidebar,
   SidebarContent,
@@ -126,33 +133,42 @@ export default function AppSidebar() {
 
       <SidebarFooter className="border-t border-sky-100 p-3">
         {isAuthenticated ? (
-          <>
-            <div className="flex items-center gap-3 rounded-lg p-2 group-data-[collapsible=icon]:justify-center">
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  aria-label="Open account menu"
+                  className="h-auto w-full justify-start gap-3 rounded-lg px-2 py-2 text-left hover:bg-sky-50"
+                />
+              }
+            >
               <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sky-100 font-semibold text-sky-800">
                 {user?.firstName?.charAt(0)?.toUpperCase() ?? "U"}
               </div>
-              <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-slate-800">
                   {user?.firstName} {user?.lastName}
                 </p>
                 <p className="truncate text-xs text-slate-500">{user?.email}</p>
               </div>
-            </div>
-
-            <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  onClick={handleLogout}
-                  aria-label="Log out"
-                  tooltip="Log out"
-                  className={`text-slate-500 hover:bg-red-50 hover:text-red-600 ${collapsedMenuButtonClassName}`}
-                >
-                  <LogOut />
-                  <span>Log out</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            </SidebarMenu>
-          </>
+              <ChevronUp className="size-4 shrink-0 text-slate-400" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              side="top"
+              align="end"
+              className="min-w-48"
+            >
+              <DropdownMenuItem
+                onClick={() => void handleLogout()}
+                className="text-red-600 focus:bg-red-50 focus:text-red-700"
+              >
+                <LogOut />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         ) : (
           <div className="group-data-[collapsible=icon]:hidden">
             <p className="mb-2 px-2 text-xs leading-5 text-slate-500">
