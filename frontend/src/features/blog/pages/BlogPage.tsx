@@ -84,7 +84,6 @@ export default function BlogPage() {
   const error = useBlogStore((state) => state.error);
   const fetchPostPage = useBlogStore((state) => state.fetchPostPage);
 
-  const user = useAuthStore((state) => state.user);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const [search, setSearch] = useState("");
