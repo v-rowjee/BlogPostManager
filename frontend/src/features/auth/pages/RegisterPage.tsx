@@ -37,10 +37,10 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#eaf4fb] lg:relative lg:left-1/2 lg:h-screen lg:w-screen lg:max-w-none lg:-translate-x-1/2 lg:grid lg:grid-cols-2 lg:overflow-hidden">
+    <main className="min-h-screen w-full bg-[#eaf4fb] lg:h-screen lg:grid lg:grid-cols-2 lg:overflow-hidden">
       {" "}
       {/* Branding panel */}
-      <section className="relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102f49] via-[#164766] to-[#23688a] p-8 text-white sm:p-12 lg:h-screen lg:min-h-0 lg:p-16 xl:p-20">
+      <section className="relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102f49] via-[#164766] to-[#23688a] p-8 text-white sm:p-12 lg:h-screen lg:min-h-0 lg:p-12 xl:p-16">
         {" "}
         <div className="pointer-events-none absolute -right-32 -top-32 size-[500px] rounded-full border border-sky-200/10" />
         <div className="pointer-events-none absolute -right-20 -top-20 size-[350px] rounded-full border border-sky-200/10" />
