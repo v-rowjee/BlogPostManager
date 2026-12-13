@@ -10,15 +10,9 @@ BlogPostManager is a blog-post management application with a React/Vite frontend
 
 ## Run the API and database with Docker Compose
 
-Create a `.env` file in the repository root:
+Copy `.env.example` to `.env` in the repository root and replace the placeholder values:
 
-```dotenv
-POSTGRES_PASSWORD=replace-with-a-database-password
-JWT_SECRET_KEY=replace-with-a-random-secret-at-least-32-bytes-long
-GROQ_API_KEY=
-```
-
-`GROQ_API_KEY` is optional unless you use the AI writing assistant. Keep real keys out of source control.
+The database password appears in both the connection string and `POSTGRES_PASSWORD`: the API uses the connection string, while PostgreSQL requires its password separately when the container is initialized. `Groq__ApiKey` is optional unless you use the AI writing assistant. Keep real keys out of source control.
 
 Start PostgreSQL:
 
@@ -32,7 +26,7 @@ Apply the existing Entity Framework migrations from the repository root. Install
 dotnet tool install --global dotnet-ef --version 10.0.16
 ```
 
-Set the connection string and signing key for the migration command (use the same values as in `.env`):
+For migrations run from the host, use the same credentials as in `.env` but change the connection-string host from `db` to `localhost`:
 
 ```powershell
 $env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5432;Database=blogpostmanager;Username=postgres;Password=replace-with-a-database-password"
