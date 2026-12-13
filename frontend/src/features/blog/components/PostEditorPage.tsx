@@ -106,7 +106,7 @@ export default function PostEditorPage({
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#f3f8fc]">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-[#f3f8fc]/90 px-4 backdrop-blur-xl sm:px-8">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between bg-[#f3f8fc]/90 px-4 backdrop-blur-xl sm:px-8 md:bg-transparent md:backdrop-blur-none">
           <div className="flex items-center gap-3">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
             <Button

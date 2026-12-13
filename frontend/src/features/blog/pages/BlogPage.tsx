@@ -1,22 +1,27 @@
-
 import {
   ArrowUpRight,
   BookOpen,
-  CalendarDays,
-  Clock3,
+  CircleAlert,
   Search,
-  UserRound,
+  SearchX,
 } from "lucide-react";
-import { Markdown } from "@tiptap/markdown";
-import { EditorContent, useEditor } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { toast } from "@/components/ui/toast-manager";
 import {
   SidebarInset,
   SidebarProvider,
@@ -29,50 +34,42 @@ import { useBlogStore } from "@/stores/blog.store";
 
 type SortOption = "latest" | "oldest";
 
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
+  { value: "latest", label: "Latest" },
+  { value: "oldest", label: "Oldest" },
+];
+
 const POSTS_PER_PAGE = 10;
 const currentYear = new Date().getFullYear();
+const SERIF = "font-['Newsreader',Georgia,serif]";
 
-interface PostExcerptProps {
-  content: string;
-}
+const dateFormatter = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
 
-function PostExcerpt({ content }: PostExcerptProps) {
-  const editor = useEditor(
-    {
-      extensions: [StarterKit, Markdown],
-      content,
-      contentType: "markdown",
-      editable: false,
-      immediatelyRender: false,
-      editorProps: {
-        attributes: {
-          class:
-            "max-w-none text-sm leading-7 text-slate-500 " +
-            "[&_p]:mb-3 [&_p:last-child]:mb-0 " +
-            "[&_h1]:mb-3 [&_h1]:mt-4 [&_h1]:text-lg [&_h1]:font-semibold [&_h1]:text-slate-800 " +
-            "[&_h2]:mb-2 [&_h2]:mt-4 [&_h2]:text-base [&_h2]:font-semibold [&_h2]:text-slate-800 " +
-            "[&_h3]:mb-2 [&_h3]:mt-3 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:text-slate-800 " +
-            "[&_strong]:font-semibold [&_strong]:text-slate-700 " +
-            "[&_em]:italic " +
-            "[&_ul]:mb-3 [&_ul]:list-disc [&_ul]:pl-5 " +
-            "[&_ol]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 " +
-            "[&_li]:mb-1 " +
-            "[&_blockquote]:border-l-2 [&_blockquote]:border-sky-200 [&_blockquote]:pl-4 [&_blockquote]:italic " +
-            "[&_a]:text-sky-700 [&_a]:underline",
-        },
-      },
-    },
-    [content],
-  );
+const formatDate = (date: string) => dateFormatter.format(new Date(date));
 
-  if (!editor) return null;
+const getReadingTime = (content: string) =>
+  Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
 
-  return (
-    <div className="line-clamp-5 overflow-hidden">
-      <EditorContent editor={editor} />
-    </div>
-  );
-}
+/** Turns Markdown into plain text for the preview. */
+const getExcerpt = (markdown: string) =>
+  markdown
+    .replace(/```[\s\S]*?```/g, " ") // code blocks
+    .replace(/^#{1,6}\s.*$/gm, " ") // headings
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ") // images
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // links, keep the text
+    .replace(/<\/?[a-z][^>]*>/gi, " ") // HTML tags
+    .replace(/^\s*(>|[-*+]\s|\d+\.\s)\s*/gm, "") // quotes and lists
+    .replace(/(\*\*|__|~~)(.+?)\1/g, "$2") // bold, strikethrough
+    .replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, "$1$2") // italics
+    .replace(/`([^`]*)`/g, "$1") // inline code
+    .replace(/&nbsp;/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 400);
 
 export default function BlogPage() {
   const posts = useBlogStore((state) => state.posts);
@@ -91,22 +88,31 @@ export default function BlogPage() {
 
   const navigate = useNavigate();
   const searchTerm = useDebounce(search, 300).trim();
-  const showInitialSkeleton =
-    loading && !hasLoadedPage && posts.length === 0;
+  const showInitialSkeleton = loading && !hasLoadedPage && posts.length === 0;
+
+  // The featured post only appears on the default view.
+  const isDefaultView = !searchTerm && sort === "latest";
+  const featured = isDefaultView ? posts[0] : undefined;
+  const listPosts = featured ? posts.slice(1) : posts;
+  const listHeading = searchTerm
+    ? "Search results"
+    : isDefaultView
+      ? "Earlier posts"
+      : "All posts";
 
   useEffect(() => {
     void fetchPostPage(0, POSTS_PER_PAGE, searchTerm, sort);
   }, [fetchPostPage, searchTerm, sort]);
 
-  const formatDate = (date: string) =>
-    new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-    }).format(new Date(date));
-
-  const getReadingTime = (content: string) =>
-    Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
+  useEffect(() => {
+    if (!loading && error) {
+      toast.add({
+        title: "Unable to load stories",
+        description: error,
+        type: "error",
+      });
+    }
+  }, [error, loading]);
 
   return (
     <SidebarProvider
@@ -119,10 +125,13 @@ export default function BlogPage() {
     >
       <AppSidebar />
 
-      <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
+      <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-sky-50/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
           <div className="flex items-center gap-3">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+            <Link to="/" className={`${SERIF} text-2xl font-medium md:hidden`}>
+              folio<span className="text-sky-600">.</span>
+            </Link>
           </div>
 
           {isAuthenticated ? (
@@ -146,193 +155,207 @@ export default function BlogPage() {
           )}
         </header>
 
-        <main className="w-full px-5 pb-10 pt-0 sm:px-8 lg:px-12">
-          <div className="mx-auto w-full max-w-3xl">
-            {/* Page heading */}
-            <section className="mb-12">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
-                THE FOLIO JOURNAL
-              </p>
+        <main className="w-full px-5 pb-10 pt-4 sm:px-8 lg:px-12">
+          <div className="mx-auto w-full max-w-4xl">
+            <h1 className="sr-only">Folio</h1>
 
-              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-                Explore stories.
-              </h1>
+            {/* Search and sorting */}
+            <div className="flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
+              <div
+                role="search"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3"
+              >
+                <Search className="size-4 shrink-0 text-sky-700" />
 
-              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-500 sm:text-base">
-                Discover ideas, perspectives and experiences shared by
-                writers in our community.
-              </p>
+                <Input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search stories, ideas or authors..."
+                  aria-label="Search stories, ideas or authors"
+                  className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
+                />
 
-              {/* Search and sorting */}
-              <div className="mt-7 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
-                <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3">
-                  <Search className="size-4 shrink-0 text-sky-700" />
-
-                  <Input
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    placeholder="Search stories, ideas or authors..."
-                    aria-label="Search stories, ideas or authors"
-                    className="h-9 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0"
-                  />
-
-                  {search && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setSearch("")}
-                      className="text-slate-500 hover:bg-sky-100"
-                    >
-                      Clear
-                    </Button>
-                  )}
-                </div>
-
-                <div className="flex shrink-0 items-center gap-2 sm:pl-2">
-                  <span className="text-xs font-medium text-slate-500">
-                    Sort by
-                  </span>
-
+                {search && (
                   <Button
-                    variant={sort === "latest" ? "default" : "outline"}
+                    variant="ghost"
                     size="sm"
-                    onClick={() => setSort("latest")}
-                    className={
-                      sort === "latest"
-                        ? "bg-sky-800 hover:bg-sky-900"
-                        : "border-sky-200 bg-white"
-                    }
+                    onClick={() => setSearch("")}
+                    className="text-slate-500 hover:bg-sky-100"
                   >
-                    Latest
+                    Clear
                   </Button>
-
-                  <Button
-                    variant={sort === "oldest" ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSort("oldest")}
-                    className={
-                      sort === "oldest"
-                        ? "bg-sky-800 hover:bg-sky-900"
-                        : "border-sky-200 bg-white"
-                    }
-                  >
-                    Oldest
-                  </Button>
-                </div>
+                )}
               </div>
-            </section>
+
+              <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+                <span className="text-xs font-medium text-slate-500">
+                  Sort by
+                </span>
+
+                {SORT_OPTIONS.map((option) => (
+                  <Button
+                    key={option.value}
+                    variant={sort === option.value ? "default" : "outline"}
+                    size="sm"
+                    aria-pressed={sort === option.value}
+                    onClick={() => setSort(option.value)}
+                    className={
+                      sort === option.value
+                        ? "bg-sky-800 hover:bg-sky-900"
+                        : "border-sky-200 bg-white"
+                    }
+                  >
+                    {option.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
 
             {/* Blog feed */}
             <section
               id="posts"
-              className="scroll-mt-20"
+              className="mt-8 scroll-mt-20"
               aria-busy={loading || loadingMore}
             >
-              <div className="mb-8 flex items-end justify-between">
-                <div>
-                  <h2 className="text-xl font-semibold tracking-tight text-slate-900">
-                    All stories
-                  </h2>
-
-                  <div className="mt-1 text-xs text-slate-500">
-                    {showInitialSkeleton ? (
-                      <Skeleton
-                        className="h-3 w-20 bg-sky-200"
-                        aria-label="Loading story count"
-                      />
-                    ) : (
-                      <>
-                        Showing {posts.length} of {totalPosts}{" "}
-                        {totalPosts === 1 ? "story" : "stories"}
-                        {loading && !showInitialSkeleton && (
-                          <span className="ml-2 text-sky-700" role="status">
-                            Updating results...
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-
               {showInitialSkeleton && <BlogFeedSkeleton />}
 
               {!loading && error && posts.length === 0 && (
-                <div className="py-8 text-sm text-red-700">{error}</div>
-              )}
-
-              {!loading && !error && posts.length === 0 && (
-                <div className="py-16 text-center">
-                  <Search className="mx-auto mb-4 size-7 text-sky-700" />
-
-                  <h3 className="text-lg font-semibold text-slate-800">
-                    No stories found
-                  </h3>
-
-                  <p className="mt-2 text-sm text-slate-500">
-                    Try a different search term.
-                  </p>
-
-                  {search && (
+                <Empty role="alert">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <CircleAlert />
+                    </EmptyMedia>
+                    <EmptyTitle>Could not load stories</EmptyTitle>
+                    <EmptyDescription>{error}</EmptyDescription>
+                  </EmptyHeader>
+                  <EmptyContent>
                     <Button
-                      variant="link"
-                      onClick={() => setSearch("")}
-                      className="mt-2 text-sky-800"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        void fetchPostPage(0, POSTS_PER_PAGE, searchTerm, sort)
+                      }
                     >
-                      Clear search
+                      Try again
                     </Button>
-                  )}
-                </div>
+                  </EmptyContent>
+                </Empty>
               )}
 
-              {posts.length > 0 && (
-                <div>
-                  {posts.map((post, index) => (
-                    <article key={post.id} className="py-8 first:pt-0">
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
-                        <span className="inline-flex items-center gap-1.5 font-medium text-slate-600">
-                          <UserRound className="size-3.5 text-sky-700" />
-                          {post.author}
-                        </span>
-
-                        <span className="inline-flex items-center gap-1.5">
-                          <CalendarDays className="size-3.5 text-sky-700" />
-                          {formatDate(post.createdAt)}
-                        </span>
-
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock3 className="size-3.5 text-sky-700" />
-                          {getReadingTime(post.content)} min read
-                        </span>
-                      </div>
-
-                      <Link
-                        to={`/posts/${post.id}`}
-                        className="mt-4 block w-fit max-w-full"
-                      >
-                        <h3 className="text-2xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-3xl">
-                          {post.title}
-                        </h3>
-                      </Link>
-
-                      <div className="mt-4 max-w-2xl">
-                        <PostExcerpt content={post.content} />
-                      </div>
-
-                      <Link
-                        to={`/posts/${post.id}`}
-                        className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-sky-800"
-                      >
-                        Continue reading
-                        <ArrowUpRight className="size-4" />
-                      </Link>
-
-                      {index !== posts.length - 1 && (
-                        <div className="mt-8 border-b border-sky-200/70" />
+              {hasLoadedPage && !loading && !error && posts.length === 0 && (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      {searchTerm ? <SearchX /> : <BookOpen />}
+                    </EmptyMedia>
+                    <EmptyTitle>
+                      {searchTerm ? "No stories found" : "No stories yet"}
+                    </EmptyTitle>
+                    <EmptyDescription>
+                      {searchTerm
+                        ? `Nothing matches "${searchTerm}". Try a different search.`
+                        : "New stories will appear here once they are published."}
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  {(searchTerm || isAuthenticated) && (
+                    <EmptyContent>
+                      {searchTerm ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSearch("")}
+                        >
+                          Clear search
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="bg-sky-800 hover:bg-sky-900"
+                          onClick={() => navigate("/posts/create")}
+                        >
+                          Write a story
+                        </Button>
                       )}
-                    </article>
-                  ))}
-                </div>
+                    </EmptyContent>
+                  )}
+                </Empty>
+              )}
+
+              {featured && (
+                <Link to={`/posts/${featured.id}`} className="mb-10 block">
+                  <Card className="rounded-[20px] border-none bg-sky-200 py-0 text-[#0c2d48] shadow-none">
+                    <CardContent className="p-7 sm:p-10">
+                      <p className="text-sm font-semibold">
+                        Latest · {formatDate(featured.createdAt)} ·{" "}
+                        {getReadingTime(featured.content)} min read ·{" "}
+                        {featured.author}
+                      </p>
+                      <h2
+                        className={`${SERIF} mt-4 break-words !text-[#0c2d48] text-3xl leading-tight sm:text-5xl`}
+                      >
+                        {featured.title}
+                      </h2>
+                      <p className="mt-4 line-clamp-3 max-w-2xl text-base leading-relaxed sm:text-lg">
+                        {getExcerpt(featured.content)}
+                      </p>
+                      <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">
+                        Read the post
+                        <ArrowUpRight className="size-4" />
+                      </span>
+                    </CardContent>
+                  </Card>
+                </Link>
+              )}
+
+              {listPosts.length > 0 && (
+                <>
+                  <div className="flex items-end justify-between gap-4 border-b-2 border-[#0c2d48] pb-3">
+                    <h2 className="text-sm font-semibold !text-[#0c2d48]">
+                      {listHeading}
+                    </h2>
+                    <div className="text-xs text-slate-600" role="status">
+                      {loading ? (
+                        "Updating results..."
+                      ) : showInitialSkeleton ? (
+                        <Skeleton className="h-3 w-20 bg-sky-200" />
+                      ) : (
+                        `Showing ${posts.length} of ${totalPosts}`
+                      )}
+                    </div>
+                  </div>
+
+                  <ul>
+                    {listPosts.map((post) => (
+                      <li key={post.id} className="border-b border-sky-200">
+                        <Link
+                          to={`/posts/${post.id}`}
+                          className="flex flex-col gap-3 py-7 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <h3
+                              className={`${SERIF} break-words !text-[#0c2d48] text-[28px] leading-tight`}
+                            >
+                              {post.title}
+                            </h3>
+                            <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-slate-600">
+                              {getExcerpt(post.content)}
+                            </p>
+                          </div>
+
+                          <div className="shrink-0 text-xs text-slate-600 sm:text-right">
+                            <p className="text-sm font-semibold text-sky-700">
+                              {formatDate(post.createdAt)}
+                            </p>
+                            <p className="mt-1">
+                              {post.author} · {getReadingTime(post.content)} min
+                              read
+                            </p>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </>
               )}
 
               {!loading && error && posts.length > 0 && (
@@ -362,7 +385,7 @@ export default function BlogPage() {
               )}
             </section>
 
-            <footer className="mt-14 flex flex-col gap-3 border-t border-sky-200/70 py-8 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+            <footer className="mt-14 flex flex-col gap-3 border-t border-sky-200 py-8 text-xs text-slate-600 sm:flex-row sm:items-center sm:justify-between">
               <p>© {currentYear} Folio. Ideas worth sharing.</p>
               <p>Made for curious minds.</p>
             </footer>

@@ -12,6 +12,7 @@ import { Link, useNavigate } from "react-router-dom";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/toast-manager";
 import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
 import { MyPostsSkeleton } from "@/features/blog/components/BlogSkeletons";
 import {
@@ -62,7 +63,21 @@ export default function MyPostsPage() {
   );
 
   useEffect(() => {
-    fetchPosts();
+    let active = true;
+    void fetchPosts().then(() => {
+      const requestError = useBlogStore.getState().error;
+      if (active && requestError) {
+        toast.add({
+          title: "Unable to load your stories",
+          description: requestError,
+          type: "error",
+        });
+      }
+    });
+
+    return () => {
+      active = false;
+    };
   }, [fetchPosts]);
 
   const myPosts = useMemo(
@@ -94,6 +109,18 @@ export default function MyPostsPage() {
     try {
       await deletePost(id);
       setDeleteDialogPostId(null);
+      toast.add({
+        title: "Story deleted",
+        description: "Your story has been removed.",
+        type: "success",
+      });
+    } catch (err) {
+      toast.add({
+        title: "Unable to delete story",
+        description:
+          err instanceof Error ? err.message : "Something went wrong.",
+        type: "error",
+      });
     } finally {
       setDeletingId(null);
     }
@@ -111,7 +138,7 @@ export default function MyPostsPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
           <div className="flex items-center gap-3">
             <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
             <span className="text-sm font-medium text-slate-700">My stories</span>

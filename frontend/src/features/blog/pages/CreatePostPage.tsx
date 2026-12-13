@@ -4,7 +4,9 @@ import StarterKit from "@tiptap/starter-kit";
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { toast } from "@/components/ui/toast-manager";
 import PostEditorPage from "@/features/blog/components/PostEditorPage";
+import PublishSuccessDialog from "@/features/blog/components/PublishSuccessDialog";
 import { useBlogStore } from "@/stores/blog.store";
 
 const DRAFT_STORAGE_KEY = "folio-create-post-draft";
@@ -33,6 +35,16 @@ export default function CreatePostPage() {
   const [submitting, setSubmitting] = useState(false);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
+  const [publishedPostId, setPublishedPostId] = useState<string | null>(null);
+
+  const showError = (message: string) => {
+    setError(message);
+    toast.add({
+      title: "Unable to publish story",
+      description: message,
+      type: "error",
+    });
+  };
 
   const editor = useEditor({
     extensions: editorExtensions,
@@ -55,7 +67,7 @@ export default function CreatePostPage() {
   });
 
   useEffect(() => {
-    if (!draft.title && !draft.content) return;
+    if (publishedPostId || (!draft.title && !draft.content)) return;
 
     const timeout = window.setTimeout(() => {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
@@ -63,7 +75,7 @@ export default function CreatePostPage() {
     }, 500);
 
     return () => window.clearTimeout(timeout);
-  }, [draft]);
+  }, [draft, publishedPostId]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -72,17 +84,17 @@ export default function CreatePostPage() {
     const content = (editor?.getMarkdown() ?? draft.content).trim();
 
     if (draft.title.trim().length < 3) {
-      setError("Your title needs at least 3 characters.");
+      showError("Your title needs at least 3 characters.");
       return;
     }
 
     if (content.length < 10) {
-      setError("Your story needs at least 10 characters.");
+      showError("Your story needs at least 10 characters.");
       return;
     }
 
     if (content.length > 10000) {
-      setError("Your story cannot exceed 10,000 characters.");
+      showError("Your story cannot exceed 10,000 characters.");
       return;
     }
 
@@ -95,9 +107,9 @@ export default function CreatePostPage() {
       });
 
       localStorage.removeItem(DRAFT_STORAGE_KEY);
-      navigate(`/posts/${post.id}`);
+      setPublishedPostId(post.id);
     } catch (err) {
-      setError(
+      showError(
         err instanceof Error
           ? err.message
           : "Something went wrong while publishing.",
@@ -108,20 +120,31 @@ export default function CreatePostPage() {
   };
 
   return (
-    <PostEditorPage
-      formId="create-post-form"
-      title={draft.title}
-      content={draft.content}
-      editor={editor}
-      onTitleChange={(title) =>
-        setDraft((current) => ({ ...current, title }))
-      }
-      onSubmit={handleSubmit}
-      submitting={submitting}
-      submitLabel="Publish"
-      submittingLabel="Publishing..."
-      statusText={savedAt ? "Draft saved" : "Draft"}
-      error={error}
-    />
+    <>
+      <PostEditorPage
+        formId="create-post-form"
+        title={draft.title}
+        content={draft.content}
+        editor={editor}
+        onTitleChange={(title) =>
+          setDraft((current) => ({ ...current, title }))
+        }
+        onSubmit={handleSubmit}
+        submitting={submitting}
+        submitLabel="Publish"
+        submittingLabel="Publishing..."
+        statusText={savedAt ? "Draft saved" : "Draft"}
+        error={error}
+      />
+      <PublishSuccessDialog
+        open={Boolean(publishedPostId)}
+        onViewStory={() => {
+          if (publishedPostId) {
+            navigate(`/posts/${publishedPostId}`, { replace: true });
+          }
+        }}
+        onGoHome={() => navigate("/", { replace: true })}
+      />
+    </>
   );
 }

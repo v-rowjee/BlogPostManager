@@ -5,6 +5,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import NotFoundPage from "@/components/shared/NotFoundPage";
+import { toast } from "@/components/ui/toast-manager";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import PostEditorPage from "@/features/blog/components/PostEditorPage";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
@@ -37,8 +38,32 @@ export default function EditPostPage() {
   const [loadedPostId, setLoadedPostId] = useState<string | null>(null);
   const isOwner = isPostOwnedByUser(post, user?.userId);
 
+  const showError = (message: string) => {
+    setFormError(message);
+    toast.add({
+      title: "Unable to update story",
+      description: message,
+      type: "error",
+    });
+  };
+
   useEffect(() => {
-    if (id) fetchPostById(id);
+    let active = true;
+    if (id) {
+      void fetchPostById(id).then((fetchError) => {
+        if (active && fetchError) {
+          toast.add({
+            title: "Unable to load story",
+            description: fetchError.message,
+            type: "error",
+          });
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [id, fetchPostById]);
 
   const editor = useEditor({
@@ -112,24 +137,24 @@ export default function EditPostPage() {
     setFormError("");
 
     if (!id) {
-      setFormError("This story could not be found.");
+      showError("This story could not be found.");
       return;
     }
 
     const content = (editor?.getMarkdown() ?? draft.content).trim();
 
     if (draft.title.trim().length < 3) {
-      setFormError("Your title needs at least 3 characters.");
+      showError("Your title needs at least 3 characters.");
       return;
     }
 
     if (content.length < 10) {
-      setFormError("Your story needs at least 10 characters.");
+      showError("Your story needs at least 10 characters.");
       return;
     }
 
     if (content.length > 10000) {
-      setFormError("Your story cannot exceed 10,000 characters.");
+      showError("Your story cannot exceed 10,000 characters.");
       return;
     }
 
@@ -140,9 +165,14 @@ export default function EditPostPage() {
         title: draft.title.trim(),
         content,
       });
+      toast.add({
+        title: "Story updated",
+        description: "Your changes have been saved.",
+        type: "info",
+      });
       navigate(`/posts/${updatedPost.id}`);
     } catch (err) {
-      setFormError(
+      showError(
         err instanceof Error
           ? err.message
           : "Something went wrong while saving.",

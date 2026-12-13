@@ -1,73 +1,407 @@
-# BlogPostManager
+# Folio (BlogPostManager)
 
-BlogPostManager is a blog-post management application with a React/Vite frontend, an ASP.NET Core API, and PostgreSQL. Docker Compose runs all three services.
+Folio is a full-stack blog publishing application. Readers can discover and search public stories, while registered writers can create and manage their own posts. The application also includes an AI writing assistant backed by Groq.
 
-## Requirements
+## Project Overview
 
-- Docker with the Compose plugin
-- .NET 10 SDK (for applying database migrations)
-- Node.js and npm (only if running the frontend locally)
+The repository contains a React single-page application, an ASP.NET Core Web API, and a PostgreSQL database. The API handles authentication, post management, and AI requests; the frontend provides a responsive reading and writing experience.
 
-## Run the full application with Docker Compose
+Implemented features include:
 
-Copy `.env.example` to `.env` in the repository root and replace the placeholder values:
+- Public story feed with search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
+- Public Markdown story pages.
+- Account registration, login, profile, and refreshable access tokens.
+- Authenticated post creation, editing, and deletion, restricted to each post's owner.
+- A rich-text/Markdown editor with formatting, undo/redo, and AI suggestions.
+- AI writing actions: improve, continue, summarise, suggest titles, and change tone.
 
-The database password appears in both the connection string and `POSTGRES_PASSWORD`: the API uses the connection string, while PostgreSQL requires its password separately when the container is initialized. `Groq__ApiKey` is optional unless you use the AI writing assistant. Keep real keys out of source control.
+## Technology Stack
 
-For a fresh database, start PostgreSQL and apply the existing Entity Framework migrations before starting the application:
+| Area | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 8, React Router, Zustand, Tailwind CSS 4, Tiptap |
+| Backend | ASP.NET Core Web API on .NET 10, C# |
+| Persistence | PostgreSQL 19 (Docker Compose), Entity Framework Core 10, Npgsql |
+| Authentication | ASP.NET Core Identity, JWT bearer access tokens, rotating refresh tokens |
+| AI | Groq OpenAI-compatible chat completions API; default model `openai/gpt-oss-20b` |
+| Containers and serving | Docker Compose, Docker, Nginx |
+| Hosting | Vercel frontend, Render backend and PostgreSQL (configured through hosting dashboards) |
+| Tests | xUnit, Moq, SQLite in-memory, Vitest, Testing Library, Playwright |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[Browser]
+    UI[React + TypeScript SPA]
+    Vite[Vite dev server]
+    Nginx[Nginx static site and /api proxy]
+    API[ASP.NET Core API]
+    Controllers[API controllers]
+    Business[Business services and DTOs]
+    Data[Repositories and EF Core]
+    DB[(PostgreSQL)]
+    Identity[ASP.NET Core Identity]
+    Groq[Groq API]
+
+    Browser --> UI
+    UI -->|Local development| Vite
+    Vite -->|/api proxy| API
+    UI -->|Deployed VITE_API_URL| API
+    UI -->|Docker deployment| Nginx
+    Nginx -->|/api| API
+    API --> Controllers
+    Controllers --> Business
+    Business --> Data
+    Data --> DB
+    API --> Identity
+    Identity --> DB
+    Business -->|Authenticated AI requests| Groq
+```
+
+The API is organized into three projects:
+
+1. **`BlogPostManager.API`** hosts the controllers, JWT authentication, CORS policy, Swagger UI, and global exception handling.
+2. **`BlogPostManager.Business`** contains the domain entities, request/response DTOs, validation attributes, service interfaces, and business services.
+3. **`BlogPostManager.DataAccess`** implements repositories and the EF Core `AppDbContext`, and contains the database migrations.
+
+The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled frontend and proxies `/api` to the API container. During local Vite development, the configured proxy targets `http://localhost:8080`; alternatively, set `VITE_API_URL` to the locally running API. The frontend sends JWTs as bearer tokens and retries an authorized request once after refreshing an expired access token. The API uses Identity-backed user records and PostgreSQL for both accounts and posts. AI requests go from the API to Groq; the Groq key is never needed by the browser.
+
+## Features
+
+### Reading and finding stories
+
+- Browse public posts, open a story, and view its author, publication/update dates, and estimated reading time.
+- Search story titles, body text, and author first names.
+- Sort the public feed newest-first or oldest-first and load additional results in pages of up to 100 posts (the UI requests 10 at a time).
+- View Markdown-formatted content.
+
+### Writing and account management
+
+- Register and sign in with an email and password.
+- Create, edit, and delete your own stories.
+- Manage stories from **My stories**, including search, sorting, and delete confirmation.
+- View a profile summary with published-story count, estimated reading time, and recent stories.
+- Use the editor's formatting controls, headings, lists, quotes, undo, and redo.
+- Request AI-generated edits or title suggestions, review the result, then accept or reject it.
+
+AI features require a Groq API key. Other application features do not.
+
+## Repository Structure
+
+| Path | Responsibility |
+| --- | --- |
+| `backend/BlogPostManager.API/` | ASP.NET Core host, controllers, middleware, and application configuration |
+| `backend/BlogPostManager.Business/` | Entities, DTOs, validation, interfaces, and services |
+| `backend/BlogPostManager.DataAccess/` | EF Core context, repositories, and migrations |
+| `backend/BlogPostManager.Tests/` | .NET unit and component tests |
+| `backend/BlogPostManager.sln` | Backend solution |
+| `backend/Dockerfile` | Multi-stage .NET API image; listens on port 10000 by default |
+| `frontend/src/features/` | Authentication and blog pages/components |
+| `frontend/src/services/` | API, authentication, blog, and AI clients |
+| `frontend/src/stores/` | Zustand authentication and blog state |
+| `frontend/test/` | Vitest component tests |
+| `frontend/e2e/` | Playwright browser workflows |
+| `frontend/Dockerfile` | Builds the Vite app and packages it with Nginx |
+| `frontend/nginx.conf` | Static-site fallback and Docker API proxy |
+| `docker-compose.yml` | Local PostgreSQL, API, and frontend services |
+| `.env.example` | Safe template for Docker Compose settings |
+| `frontend/.env.example` | Frontend API URL template |
+
+The Docker setup creates an empty PostgreSQL database and uses the checked-in EF Core migrations. A local database or database backup is not required.
+
+## Prerequisites
+
+- Git.
+- Docker Desktop with Docker Compose v2 (for the recommended setup).
+- .NET 10 SDK (for applying/creating migrations, running the API locally, or running backend tests).
+- Node.js 24 and npm (for running the frontend locally; the frontend Docker build uses Node 24).
+- A Groq API key only if you want to use the AI writing assistant.
+
+## Environment Variables
+
+Copy the root template to `.env` for Docker Compose. Do not commit `.env` or put backend secrets in frontend/Vercel settings.
+
+| Variable | Required? | Purpose |
+| --- | --- | --- |
+| `ConnectionStrings__DefaultConnection` | Yes for the API | Npgsql connection string. In Compose, use `Host=db;Port=5432;Database=blogpostmanager;Username=postgres;Password=...`. |
+| `POSTGRES_PASSWORD` | Yes for Compose | Password used when the PostgreSQL container initializes. It must match the password in the connection string. |
+| `Jwt__SecretKey` | Yes for the API | Secret used to sign and validate access tokens. Keep it private and use a strong key (at least 32 bytes). |
+| `Groq__ApiKey` | No | Server-side Groq key. Without it, AI endpoints respond that the assistant is not configured. The API also recognizes `GROQ_API_KEY`. |
+| `VITE_API_URL` | Frontend only | Public API base URL used by Vite builds, without a trailing slash. The Compose/Nginx setup instead proxies `/api` internally. |
+
+The checked-in `appsettings.json` supplies the JWT issuer (`BlogPostManager`), audience (`BlogPostManager.Client`), access-token lifetime (60 minutes), refresh-token lifetime (30 days), and Groq base URL/model. They can be overridden with standard .NET configuration variables such as `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes`, `Jwt__RefreshTokenExpirationDays`, `Groq__BaseUrl`, and `Groq__Model`.
+
+Compose sets `ASPNETCORE_ENVIRONMENT=Development` and `ASPNETCORE_HTTP_PORTS=8080` for the API. The API Dockerfile's default is port 10000, which is used by the Render Docker deployment.
+
+## Getting Started with Docker
+
+All commands below are PowerShell commands run from the repository root unless noted otherwise.
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/v-rowjee/BlogPostManager.git
+Set-Location BlogPostManager
+```
+
+### 2. Create and configure `.env`
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+```
+
+Set a private database password in both `POSTGRES_PASSWORD` and the `Password=` portion of `ConnectionStrings__DefaultConnection`. Replace the JWT placeholder with a strong secret. `Groq__ApiKey` can remain a placeholder or empty if you do not need AI features. The root `.env` is ignored by Git.
+
+### 3. Start Docker Desktop
+
+Open Docker Desktop from the Windows Start menu and wait until its engine is running. Confirm the Docker CLI can connect:
+
+```powershell
+docker info
+docker compose version
+```
+
+### 4. Start PostgreSQL and apply migrations
+
+Migrations are **not** applied automatically when the API starts. For a fresh database, start the Compose database first:
 
 ```powershell
 docker compose up -d db
+docker compose ps
 ```
 
-Install the EF CLI if it is not already available:
+Install the EF Core CLI version matching the repository's EF Core packages (`10.0.16`) if it is not already installed:
 
 ```powershell
 dotnet tool install --global dotnet-ef --version 10.0.16
+dotnet ef --version
 ```
 
-For migrations run from the host, use the same credentials as in `.env` but change the connection-string host from `db` to `localhost`:
+The root `.env` connection string is intended for containers (`Host=db`, port `5432`). EF commands run on your Windows host, so load the settings and change only the database host and published port to `localhost:5433`. Run this block in the same PowerShell window as the EF command:
 
 ```powershell
-$env:ConnectionStrings__DefaultConnection = "Host=localhost;Port=5433;Database=blogpostmanager;Username=postgres;Password=replace-with-a-database-password"
-$env:Jwt__SecretKey = "replace-with-a-random-secret-at-least-32-bytes-long"
-dotnet ef database update --project backend\BlogPostManager.DataAccess\BlogPostManager.DataAccess.csproj --startup-project backend\BlogPostManager.API\BlogPostManager.API.csproj
+$settings = @{}
+Get-Content .env | Where-Object { $_ -match '^[^#][^=]*=' } | ForEach-Object {
+    $name, $value = $_ -split '=', 2
+    $settings[$name.Trim()] = $value.Trim()
+}
+
+$connectionString = $settings['ConnectionStrings__DefaultConnection']
+$connectionString = $connectionString.Replace('Host=db;', 'Host=localhost;')
+$connectionString = $connectionString.Replace('Port=5432;', 'Port=5433;')
+$env:ConnectionStrings__DefaultConnection = $connectionString
+$env:Jwt__SecretKey = $settings['Jwt__SecretKey']
+$env:Groq__ApiKey = $settings['Groq__ApiKey']
 ```
 
-Build and start the frontend, API, and database:
+Apply the checked-in migrations to the Docker PostgreSQL database:
+
+```powershell
+dotnet ef database update --project backend\BlogPostManager.DataAccess --startup-project backend\BlogPostManager.API
+```
+
+Verify that EF created the application tables:
+
+```powershell
+docker compose exec db psql -U postgres -d blogpostmanager -c 'SELECT to_regclass(''public."BlogPosts"'') IS NOT NULL AS blogposts_created, to_regclass(''public."AspNetUsers"'') IS NOT NULL AS users_created, to_regclass(''public."__EFMigrationsHistory"'') IS NOT NULL AS migrations_table_created;'
+```
+
+Each result should be `t` (`true`). Always verify that the connection string targets the database you intend to change before running migrations. The commands above explicitly target the Docker database published at `localhost:5433`; they do not use a developer's local backup.
+
+To add a migration after changing the data model, keep the same environment variables set in that PowerShell window and run:
+
+```powershell
+dotnet ef migrations add MigrationName --project backend\BlogPostManager.DataAccess --startup-project backend\BlogPostManager.API --output-dir Migrations
+dotnet ef database update --project backend\BlogPostManager.DataAccess --startup-project backend\BlogPostManager.API
+```
+
+Replace `MigrationName` with a descriptive PascalCase name. Review the generated migration, commit it, and apply it to the intended database with `database update`.
+
+### 5. Build and start the application
 
 ```powershell
 docker compose up --build -d
+docker compose ps
 ```
 
-The Compose project is named `folio`. It builds images `folio-api` and `folio-ui`, and uses the PostgreSQL 19 image with containers `folio-db`, `folio-api`, and `folio-ui`. Open the frontend at `http://localhost:3000`. The frontend proxies API requests to the API container, which is also available at `http://localhost:8080`; Swagger is available at `http://localhost:8080/swagger` in the Compose development environment. PostgreSQL is exposed on port `5433`, and its data persists in the `postgres_data` volume.
+Wait for the API and frontend containers to start. Browse to:
 
-Stop the services with `docker compose down`. To also remove the persisted database, run `docker compose down -v`.
+| Service | Local address |
+| --- | --- |
+| Frontend | <http://localhost:3000> |
+| API | <http://localhost:8080> |
+| Swagger UI (Development only) | <http://localhost:8080/swagger> |
+| PostgreSQL from the host | `localhost:5433` |
 
-## Deploy the frontend to Vercel
+The frontend container's Nginx server proxies `/api` requests to the API container. PostgreSQL is not exposed through the browser.
 
-Set the Vercel project root to `frontend` and configure this build-time environment variable:
+### 6. Logs and lifecycle commands
 
-```text
-VITE_API_URL=https://your-api-host
+```powershell
+# Follow all service logs
+docker compose logs -f
+
+# Follow one service
+docker compose logs -f api
+docker compose logs -f frontend
+docker compose logs -f db
+
+# Restart running services
+docker compose restart
+
+# Stop services but keep containers and data
+docker compose stop
+
+# Start stopped services again
+docker compose start
+
+# Rebuild images and recreate services after code or Dockerfile changes
+docker compose up --build -d
+
+# Remove containers and the Compose network; keep the named database volume
+docker compose down
 ```
 
-Use the public base URL of your deployed API, without a trailing slash. The API must allow browser requests from your Vercel deployment origin; configure an appropriate CORS policy on the API before using the deployed frontend. Do not put database credentials, JWT signing keys, or the Groq API key in Vercel frontend environment variables.
+PostgreSQL data is stored in the named Docker volume `folio_postgres_data_v19`, so it survives container recreation and `docker compose down`. To remove the containers **and** the database volume:
 
-## Development checks
+```powershell
+docker compose down -v
+```
 
-Run the backend tests from the repository root:
+**Warning:** `docker compose down -v` permanently deletes the persisted PostgreSQL data in that volume. Do not use it unless you intentionally want to erase the local database. A new empty database will need the EF migrations applied again.
+
+## Local Development Without Docker
+
+You can run the API and Vite frontend on the host while using only the PostgreSQL service from Docker. This requires Docker Desktop for the database, but not for the application containers.
+
+1. Complete the `.env` setup and migration steps above. Keep the environment-loading block in the same PowerShell session that will run the API.
+2. Run the API from the repository root:
+
+   ```powershell
+   dotnet run --project backend\BlogPostManager.API\BlogPostManager.API.csproj --launch-profile http
+   ```
+
+   The `http` launch profile listens at `http://localhost:5015`. The local API uses `localhost:5433` from the connection string set above.
+
+3. In a separate PowerShell window, configure the frontend to call that API, install dependencies, and start Vite:
+
+   ```powershell
+   Set-Location frontend
+   if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+   notepad .env
+   ```
+
+   Set `VITE_API_URL=http://localhost:5015` in `frontend/.env`, then run:
+
+   ```powershell
+   npm ci
+   npm run dev
+   ```
+
+   Open <http://localhost:5173>. `VITE_API_URL` is public frontend configuration, not a secret. The API CORS policy allows this local origin.
+
+## API Documentation
+
+All routes are prefixed with `/api`. Protected routes require `Authorization: Bearer <access-token>`. Request DTOs are validated by ASP.NET Core; invalid model data returns `400 Bad Request`.
+
+| Method | Route | Authentication | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/Auth/register` | Public | Register with first name, last name, email, and password; returns access and refresh tokens. |
+| `POST` | `/api/Auth/login` | Public | Authenticate with email and password; returns access and refresh tokens. |
+| `POST` | `/api/Auth/refresh` | Public | Exchange a valid refresh token and user ID for a new token pair; refresh tokens rotate. |
+| `GET` | `/api/Auth/me` | Required | Return the authenticated user's ID and email. |
+| `GET` | `/api/BlogPosts` | Public | Return all posts, newest first. |
+| `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest` or `oldest`, default `latest`). Search covers title, content, and author's first name. |
+| `GET` | `/api/BlogPosts/{id}` | Public | Return a single post by GUID; returns `404` if it does not exist. |
+| `POST` | `/api/BlogPosts` | Required | Create a post owned by the authenticated user. |
+| `PUT` | `/api/BlogPosts/{id}` | Required | Update a post owned by the authenticated user; unavailable or non-owned posts return `404`. |
+| `DELETE` | `/api/BlogPosts/{id}` | Required | Delete a post owned by the authenticated user; success returns `204 No Content`. |
+| `POST` | `/api/AI/improve` | Required | Improve writing quality while preserving meaning. |
+| `POST` | `/api/AI/continue` | Required | Continue from supplied content. |
+| `POST` | `/api/AI/summarise` | Required | Summarise supplied content. |
+| `POST` | `/api/AI/suggest-titles` | Required | Suggest titles for supplied content. |
+| `POST` | `/api/AI/change-tone` | Required | Rewrite in `professional`, `casual`, `engaging`, or `academic` tone. |
+
+Blog post create/update bodies contain `title` and `content` (title length 3–200; content length 10–10,000). AI requests contain `content` (1–10,000 characters); tone-change requests also contain `tone`. The development API exposes Swagger UI at `/swagger`.
+
+## Testing
+
+### Backend
+
+The backend tests use xUnit, Moq, and EF Core SQLite; the repository tests create their own SQLite test database.
 
 ```powershell
 dotnet test backend\BlogPostManager.sln
 ```
 
-Run frontend checks from `frontend`:
+### Frontend
+
+Run from the repository root:
 
 ```powershell
+Push-Location frontend
 npm ci
-npm run build
 npm test
+npm run build
+npm run lint
+Pop-Location
 ```
 
-For local frontend development, start the API on the address configured by the Vite `/api` proxy, then run `npm run dev` from `frontend`.
+Vitest uses jsdom and Testing Library. Playwright end-to-end tests stub the API and start their own Vite server, so they do not require a running backend. Install Chromium once, then run them:
+
+```powershell
+Push-Location frontend
+npx playwright install chromium
+npm run test:e2e
+Pop-Location
+```
+
+## Deployment
+
+The repository supplies Dockerfiles and the API's CORS allowlist, but does not include Vercel or Render deployment manifests. Configure the services in their dashboards.
+
+### Vercel frontend
+
+1. Import the repository into Vercel and set the project root to `frontend`.
+2. Use the Vite build command `npm run build` and output directory `dist`.
+3. Set the production environment variable `VITE_API_URL` to the public Render API base URL, without a trailing slash (for example, `https://your-api-service.onrender.com`).
+4. Assign the production domain `https://blog.vedrowjee.com`, which is currently included in the API CORS policy.
+
+`VITE_API_URL` is bundled into the public frontend. Never put the database connection string, JWT signing key, or Groq key in Vercel.
+
+### Render backend and PostgreSQL
+
+1. Create a Render PostgreSQL database. Use its connection details to provide the API a valid Npgsql connection string through `ConnectionStrings__DefaultConnection`. Use the database's internal hostname for a Render-hosted backend where available.
+2. Create a Render web service from the repository using the Dockerfile at `backend/Dockerfile` and the repository root (`.`) as its Docker context. The Dockerfile configures the API to listen on port `10000`.
+3. Set these backend environment variables in Render's environment/secrets settings:
+   - `ConnectionStrings__DefaultConnection` — the Render PostgreSQL connection string.
+   - `Jwt__SecretKey` — a private, strong signing key.
+   - `Groq__ApiKey` (or `GROQ_API_KEY`) — optional; required only for AI features.
+4. Apply EF Core migrations to the **Render** database before serving requests against a fresh database. Database migrations do not run automatically at startup. Verify the target host before applying them; do not use the Docker-development connection string for production.
+5. The API currently permits browser origins `https://blog.vedrowjee.com`, `http://localhost:5173`, and `http://localhost:3000`. If the production frontend uses a different domain or Vercel preview URLs, add the intended origin to the API CORS policy in `backend/BlogPostManager.API/Program.cs` and redeploy the API. CORS is currently configured in code, not by an environment variable.
+
+Keep production secrets in Render's secret environment settings. Do not commit them or copy them into the frontend configuration.
+
+## Security
+
+- Passwords are managed and hashed by ASP.NET Core Identity. Passwords must be at least eight characters and include an uppercase letter, lowercase letter, digit, and non-alphanumeric character. Identity lockout options are configured for 15 minutes after five failed attempts; however, the current login flow checks passwords directly and does not record failed attempts, so effective lockout is not enforced.
+- Access tokens are HMAC-SHA256 signed JWTs with issuer, audience, signature, and lifetime validation. The configured access-token lifetime is 60 minutes.
+- Refresh tokens are generated randomly, stored as SHA-256 hashes in Identity's authentication-token store, rotated on use, and expire after 30 days.
+- The API requires authentication for AI operations and post mutations. Ownership is checked server-side for post updates and deletion; public post reads are intentional.
+- DTO validation enforces required fields, length limits, email format, allowed tone values, and non-whitespace content.
+- CORS allows only the configured production and local origins. It does not allow arbitrary origins or credentialed cross-origin cookies.
+- The Groq key and database/JWT secrets belong on the backend. Root `.env` files are ignored by Git; use environment secrets in hosted deployments.
+- The browser persists the session, including tokens, in local storage. Treat the browser profile as sensitive and sign out on shared devices.
+- Unexpected server errors are logged and returned as generic problem details rather than exposing exception details to clients.
+
+## Future Improvements
+
+These are potential enhancements, not existing features:
+
+- Add draft autosave and explicit draft/published states.
+- Enforce the configured Identity lockout settings, and add backend rate limiting and operational monitoring for authentication and AI endpoints.
+- Automate deployment checks and controlled production migration execution, including a database backup/rollback procedure.
+- Consider an HTTP-only secure-cookie session design to reduce exposure of browser-stored tokens to script access.
+- Expand feed and authentication integration coverage and add tests for pagination/search against PostgreSQL.
