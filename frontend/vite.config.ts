@@ -13,7 +13,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/api": {
-        target: "https://localhost:7101",
+        // target: "https://localhost:7101", // VS
+        target: "http://localhost:8080", // Docker
         changeOrigin: true,
         secure: false,
       },
