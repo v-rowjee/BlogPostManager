@@ -1,14 +1,17 @@
+name: folio
+
 services:
   db:
-    image: postgres:17-alpine
+    image: postgres:19-alpine
+    container_name: folio-db
     environment:
       POSTGRES_DB: blogpostmanager
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in the root .env file}
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d blogpostmanager"]
       interval: 5s
@@ -16,6 +19,8 @@ services:
       retries: 10
 
   api:
+    image: folio-api
+    container_name: folio-api
     build:
       context: .
       dockerfile: backend/Dockerfile
@@ -31,5 +36,17 @@ services:
       db:
         condition: service_healthy
 
+  frontend:
+    image: folio-ui
+    container_name: folio-ui
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
 volumes:
   postgres_data:
+    name: folio_postgres_data_v19

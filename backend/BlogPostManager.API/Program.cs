@@ -23,7 +23,8 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins(
                 "https://blog.vedrowjee.com",
-                "http://localhost:5173")
+                "http://localhost:5173",
+                "http://localhost:3000")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
