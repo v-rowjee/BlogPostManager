@@ -24,7 +24,11 @@ const makePost = (overrides: Partial<Post> = {}): Post => ({
   ...overrides,
 });
 
-async function setUpApi(page: Page, initialPosts: Post[] = []) {
+async function setUpApi(
+  page: Page,
+  initialPosts: Post[] = [],
+  publishGate?: Promise<void>,
+) {
   let posts = initialPosts;
 
   await page.route("**/api/auth/login", (route) =>
@@ -53,6 +57,7 @@ async function setUpApi(page: Page, initialPosts: Post[] = []) {
     if (request.method() === "POST" && path === "/api/BlogPosts") {
       expect(request.headers().authorization).toBe("Bearer test-access-token");
       const body = request.postDataJSON() as Pick<Post, "title" | "content">;
+      await publishGate;
       const created = makePost(body);
       posts = [created, ...posts];
       return route.fulfill({ status: 201, json: created });
@@ -147,14 +152,36 @@ test("shows a friendly not found page when a story does not exist", async ({ pag
   await expect(page).toHaveURL(/\/$/);
 });
 
-test("logs in, publishes a story, and displays its public page", async ({ page }) => {
-  await setUpApi(page);
+test("keeps the publishing dialog open until success, then shows confetti", async ({
+  page,
+}) => {
+  let finishPublish!: () => void;
+  const publishGate = new Promise<void>((resolve) => {
+    finishPublish = resolve;
+  });
+  await setUpApi(page, [], publishGate);
   await logIn(page);
   await page.goto("/posts/create");
 
   await page.getByRole("textbox", { name: "Story title" }).fill("A first story");
   await page.getByLabel("Story content").fill("This is the first story, with enough words.");
   await page.getByRole("button", { name: "Publish" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Publishing your work of art");
+  await expect(dialog).toContainText("Please wait while we publish your story.");
+  await expect(dialog.locator("svg.animate-spin")).toBeVisible();
+  await expect(dialog.locator('[aria-hidden="true"] span')).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeVisible();
+  await page.locator('[data-slot="dialog-overlay"]').click({ position: { x: 10, y: 10 } });
+  await expect(dialog).toBeVisible();
+
+  finishPublish();
+  await expect(dialog.getByRole("heading", { name: "Congrats!" })).toBeVisible();
+  await expect(dialog.locator('[aria-hidden="true"] span')).toHaveCount(70);
+  await expect(dialog.getByRole("button", { name: "View story" })).toBeVisible();
+  await dialog.getByRole("button", { name: "View story" }).click();
 
   await expect(page).toHaveURL(new RegExp(`/posts/${postId}$`));
   await expect(page.getByRole("heading", { name: "A first story" })).toBeVisible();

@@ -137,7 +137,8 @@ export default function CreatePostPage() {
         error={error}
       />
       <PublishSuccessDialog
-        open={Boolean(publishedPostId)}
+        open={submitting || Boolean(publishedPostId)}
+        publishing={submitting}
         onViewStory={() => {
           if (publishedPostId) {
             navigate(`/posts/${publishedPostId}`, { replace: true });
