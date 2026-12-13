@@ -34,3 +34,15 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 ## End-to-end tests
 
 Install the Playwright Chromium browser once with `npx playwright install chromium`, then run `npm run test:e2e`. Playwright starts the Vite development server and stubs the API so the browser tests do not require a running backend.
+
+## AI writing assistant
+
+The backend sends writing requests directly to Groq's OpenAI-compatible API at `https://api.groq.com/openai/v1/`. The default model is `openai/gpt-oss-20b`; change `Groq:Model` in `backend\BlogPostManager.API\appsettings.json` to select another Groq model.
+
+Keep the Groq API key on the backend. For local development, set it with User Secrets from the repository root:
+
+```powershell
+dotnet user-secrets set "Groq:ApiKey" "<your-key>" --project backend\BlogPostManager.API\BlogPostManager.API.csproj
+```
+
+For Render, add `GROQ_API_KEY` as a secret environment variable on the backend service. The backend also accepts the standard .NET configuration variable `Groq__ApiKey`. Never add the key to frontend environment variables or committed configuration. Run the backend tests with `dotnet test backend\BlogPostManager.sln`; build the frontend from `frontend` with `npm run build`.

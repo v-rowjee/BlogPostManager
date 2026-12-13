@@ -9,6 +9,8 @@ import {
   Send,
   ChevronDown,
   Check,
+  Undo2,
+  Redo2,
 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import { EditorContent } from "@tiptap/react";
@@ -18,6 +20,7 @@ import { useNavigate } from "react-router-dom";
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { PostEditorSkeleton } from "@/features/blog/components/BlogSkeletons";
+import AIAssistant from "@/features/blog/components/AIAssistant";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -121,95 +124,129 @@ export default function PostEditorPage({
             </span>
           </div>
 
-          <div className="flex items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
-            <div className="hidden sm:block">
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
-                    />
-                  }
-                >
-                  {currentStyle}
-                  <ChevronDown className="size-3.5" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-40">
-                  {[
-                    { label: "Paragraph", value: "paragraph" },
-                    { label: "Heading 1", value: "1" },
-                    { label: "Heading 2", value: "2" },
-                    { label: "Heading 3", value: "3" },
-                  ].map((item) => (
-                    <DropdownMenuItem
-                      key={item.value}
-                      onClick={() => setTextStyle(item.value)}
-                      className="focus:bg-sky-100 focus:text-sky-900"
-                    >
-                      {item.label}
-                      {currentStyle === item.label && (
-                        <Check className="ml-auto size-4" />
-                      )}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-              <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
-            </div>
-
-            {[
-              {
-                label: "Bold",
-                icon: Bold,
-                active: "bold",
-                action: () => editor?.chain().focus().toggleBold().run(),
-              },
-              {
-                label: "Italic",
-                icon: Italic,
-                active: "italic",
-                action: () => editor?.chain().focus().toggleItalic().run(),
-              },
-              {
-                label: "Bullet list",
-                icon: List,
-                active: "bulletList",
-                action: () => editor?.chain().focus().toggleBulletList().run(),
-              },
-              {
-                label: "Numbered list",
-                icon: ListOrdered,
-                active: "orderedList",
-                action: () => editor?.chain().focus().toggleOrderedList().run(),
-              },
-              {
-                label: "Quote",
-                icon: Quote,
-                active: "blockquote",
-                action: () => editor?.chain().focus().toggleBlockquote().run(),
-              },
-            ].map(({ label, icon: Icon, active, action }) => (
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
               <Button
-                key={label}
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                onClick={action}
-                disabled={!editor}
-                aria-pressed={editor?.isActive(active) ?? false}
-                className={
-                  editor?.isActive(active)
-                    ? "bg-sky-100 text-sky-900"
-                    : "text-slate-500 hover:bg-sky-50"
-                }
-                aria-label={label}
+                onClick={() => editor?.chain().focus().undo().run()}
+                disabled={!editor?.can().undo()}
+                className="text-slate-500 hover:bg-sky-50"
+                aria-label="Undo"
+                title="Undo"
               >
-                <Icon />
+                <Undo2 />
               </Button>
-            ))}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                onClick={() => editor?.chain().focus().redo().run()}
+                disabled={!editor?.can().redo()}
+                className="text-slate-500 hover:bg-sky-50"
+                aria-label="Redo"
+                title="Redo"
+              >
+                <Redo2 />
+              </Button>
+              <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
+
+              <div className="hidden sm:block">
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
+                      />
+                    }
+                  >
+                    {currentStyle}
+                    <ChevronDown className="size-3.5" />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="min-w-40">
+                    {[
+                      { label: "Paragraph", value: "paragraph" },
+                      { label: "Heading 1", value: "1" },
+                      { label: "Heading 2", value: "2" },
+                      { label: "Heading 3", value: "3" },
+                    ].map((item) => (
+                      <DropdownMenuItem
+                        key={item.value}
+                        onClick={() => setTextStyle(item.value)}
+                        className="focus:bg-sky-100 focus:text-sky-900"
+                      >
+                        {item.label}
+                        {currentStyle === item.label && (
+                          <Check className="ml-auto size-4" />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
+              </div>
+
+              {[
+                {
+                  label: "Bold",
+                  icon: Bold,
+                  active: "bold",
+                  action: () => editor?.chain().focus().toggleBold().run(),
+                },
+                {
+                  label: "Italic",
+                  icon: Italic,
+                  active: "italic",
+                  action: () => editor?.chain().focus().toggleItalic().run(),
+                },
+                {
+                  label: "Bullet list",
+                  icon: List,
+                  active: "bulletList",
+                  action: () => editor?.chain().focus().toggleBulletList().run(),
+                },
+                {
+                  label: "Numbered list",
+                  icon: ListOrdered,
+                  active: "orderedList",
+                  action: () => editor?.chain().focus().toggleOrderedList().run(),
+                },
+                {
+                  label: "Quote",
+                  icon: Quote,
+                  active: "blockquote",
+                  action: () => editor?.chain().focus().toggleBlockquote().run(),
+                },
+              ].map(({ label, icon: Icon, active, action }) => (
+                <Button
+                  key={label}
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={action}
+                  disabled={!editor}
+                  aria-pressed={editor?.isActive(active) ?? false}
+                  className={
+                    editor?.isActive(active)
+                      ? "bg-sky-100 text-sky-900"
+                      : "text-slate-500 hover:bg-sky-50"
+                  }
+                  aria-label={label}
+                >
+                  <Icon />
+                </Button>
+              ))}
+            </div>
+
+            <AIAssistant
+              editor={editor}
+              title={title}
+              onTitleChange={onTitleChange}
+            />
           </div>
 
           <div className="flex items-center gap-2">

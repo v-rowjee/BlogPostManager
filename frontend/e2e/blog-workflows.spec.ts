@@ -161,6 +161,77 @@ test("logs in, publishes a story, and displays its public page", async ({ page }
   await expect(page.getByText("This is the first story, with enough words.")).toBeVisible();
 });
 
+test("undoes and redoes changes in the story editor", async ({ page }) => {
+  await setUpApi(page);
+  await logIn(page);
+  await page.goto("/posts/create");
+
+  const editor = page.getByLabel("Story content");
+  const undoButton = page.getByRole("button", { name: "Undo" });
+  const redoButton = page.getByRole("button", { name: "Redo" });
+
+  await expect(undoButton).toBeDisabled();
+  await expect(redoButton).toBeDisabled();
+  await editor.fill("Starting draft text.");
+  await page.waitForTimeout(600);
+  await editor.pressSequentially(" More text.");
+  await expect(editor).toContainText("Starting draft text. More text.");
+
+  await undoButton.click();
+  await expect(editor).toContainText("Starting draft text.");
+  await expect(editor).not.toContainText("More text.");
+  await expect(redoButton).toBeEnabled();
+
+  await redoButton.click();
+  await expect(editor).toContainText("Starting draft text. More text.");
+});
+
+test("previews selected AI writing before applying it to the story", async ({ page }) => {
+  await setUpApi(page);
+  let aiRequests = 0;
+  await page.route("**/api/AI/improve", async (route) => {
+    const request = route.request();
+    expect(request.headers().authorization).toBe("Bearer test-access-token");
+    expect(request.postDataJSON()).toEqual({ content: "rough" });
+    aiRequests += 1;
+    return route.fulfill({ json: { text: "clear" } });
+  });
+
+  await logIn(page);
+  await page.goto("/posts/create");
+  await page.getByLabel("Story content").fill("A rough sentence needs work.");
+
+  const editor = page.getByLabel("Story content");
+  const selectWord = () =>
+    editor.evaluate((element) => {
+      const textNode = element.querySelector("p")?.firstChild;
+      if (!textNode) throw new Error("Editor paragraph was not rendered.");
+      const range = document.createRange();
+      range.setStart(textNode, 2);
+      range.setEnd(textNode, 7);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    });
+
+  await selectWord();
+  await page.getByRole("button", { name: "AI writing assistant" }).click();
+  await page.getByRole("menuitem", { name: "Improve writing" }).click();
+  await expect(page.getByRole("dialog")).toContainText("clear");
+  await expect(editor).toContainText("A rough sentence needs work.");
+  await page.getByRole("button", { name: "Reject" }).click();
+  await expect(editor).toContainText("A rough sentence needs work.");
+
+  await selectWord();
+  await page.getByRole("button", { name: "AI writing assistant" }).click();
+  await page.getByRole("menuitem", { name: "Improve writing" }).click();
+  await expect(page.getByRole("dialog")).toContainText("clear");
+  await page.getByRole("button", { name: "Accept" }).click();
+
+  await expect(editor).toContainText("A clear sentence needs work.");
+  expect(aiRequests).toBe(2);
+});
+
 test("edits and deletes an owned story", async ({ page }) => {
   await setUpApi(page, [makePost()]);
   await logIn(page);

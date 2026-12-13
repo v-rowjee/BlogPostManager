@@ -9,6 +9,7 @@ using Microsoft.OpenApi;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,31 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddScoped<IBlogPostRepository, BlogPostRepository>();
 builder.Services.AddScoped<IBlogPostService, BlogPostService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.Configure<GroqOptions>(
+    builder.Configuration.GetSection("Groq"));
+builder.Services.PostConfigure<GroqOptions>(options =>
+{
+    options.ApiKey =
+        builder.Configuration["GROQ_API_KEY"] ?? options.ApiKey;
+});
+builder.Services.AddHttpClient<IAIService, AIService>((serviceProvider, client) =>
+{
+    var aiOptions = serviceProvider
+        .GetRequiredService<IOptions<GroqOptions>>()
+        .Value;
+    var baseUrl = aiOptions.BaseUrl.TrimEnd('/') + "/";
+
+    if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var baseAddress) ||
+        (baseAddress.Scheme != Uri.UriSchemeHttp &&
+         baseAddress.Scheme != Uri.UriSchemeHttps))
+    {
+        throw new InvalidOperationException(
+            "Groq BaseUrl must be an absolute HTTP or HTTPS URL.");
+    }
+
+    client.BaseAddress = baseAddress;
+    client.Timeout = TimeSpan.FromSeconds(60);
+});
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
