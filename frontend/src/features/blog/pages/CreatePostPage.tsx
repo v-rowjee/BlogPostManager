@@ -33,7 +33,6 @@ export default function CreatePostPage() {
   });
 
   const [submitting, setSubmitting] = useState(false);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [error, setError] = useState("");
   const [publishedPostId, setPublishedPostId] = useState<string | null>(null);
 
@@ -71,7 +70,6 @@ export default function CreatePostPage() {
 
     const timeout = window.setTimeout(() => {
       localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-      setSavedAt(new Date());
     }, 500);
 
     return () => window.clearTimeout(timeout);
@@ -124,7 +122,6 @@ export default function CreatePostPage() {
       <PostEditorPage
         formId="create-post-form"
         title={draft.title}
-        content={draft.content}
         editor={editor}
         onTitleChange={(title) =>
           setDraft((current) => ({ ...current, title }))
@@ -133,7 +130,6 @@ export default function CreatePostPage() {
         submitting={submitting}
         submitLabel="Publish"
         submittingLabel="Publishing..."
-        statusText={savedAt ? "Draft saved" : "Draft"}
         error={error}
       />
       <PublishSuccessDialog

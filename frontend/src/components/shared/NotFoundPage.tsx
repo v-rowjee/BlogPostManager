@@ -64,11 +64,9 @@ export default function NotFoundPage({ embedded = false }: NotFoundPageProps) {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-14 items-center border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
-          <SidebarTrigger className="mr-3 text-slate-600 hover:bg-sky-100 md:hidden" />
-        </header>
+        <SidebarTrigger className="fixed top-4 left-4 z-30 bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
 
-        <main className="flex min-h-[calc(100svh-3.5rem)] items-center justify-center px-5 py-12">
+        <main className="flex min-h-svh items-center justify-center px-5 py-12">
           {content}
         </main>
       </SidebarInset>

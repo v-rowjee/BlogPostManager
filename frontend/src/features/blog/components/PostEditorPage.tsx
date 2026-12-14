@@ -1,26 +1,24 @@
+import type { Editor } from "@tiptap/core";
+import { EditorContent } from "@tiptap/react";
 import {
   ArrowLeft,
   Bold,
+  Check,
+  ChevronDown,
   Italic,
   List,
   ListOrdered,
   Quote,
+  Redo2,
   Save,
   Send,
-  ChevronDown,
-  Check,
   Undo2,
-  Redo2,
 } from "lucide-react";
-import type { Editor } from "@tiptap/core";
-import { EditorContent } from "@tiptap/react";
-import { useRef, type FormEvent } from "react";
+import { type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
 import { Button } from "@/components/ui/button";
-import { PostEditorSkeleton } from "@/features/blog/components/BlogSkeletons";
-import AIAssistant from "@/features/blog/components/AIAssistant";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,19 +30,19 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
+import AIAssistant from "@/features/blog/components/AIAssistant";
+import { PostEditorSkeleton } from "@/features/blog/components/BlogSkeletons";
 
 interface PostEditorPageProps {
   formId: string;
   title: string;
-  content: string;
   editor: Editor | null;
   onTitleChange: (title: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   submitting: boolean;
   submitLabel: string;
   submittingLabel: string;
-  statusText: string;
+  statusText?: string;
   error?: string;
   loading?: boolean;
   loadError?: string | null;
@@ -53,7 +51,6 @@ interface PostEditorPageProps {
 export default function PostEditorPage({
   formId,
   title,
-  content,
   editor,
   onTitleChange,
   onSubmit,
@@ -66,7 +63,6 @@ export default function PostEditorPage({
   loadError,
 }: PostEditorPageProps) {
   const navigate = useNavigate();
-  const editorContentRef = useRef<HTMLDivElement>(null);
 
   const currentStyle = editor?.isActive("heading", { level: 1 })
     ? "Heading 1"
@@ -106,27 +102,29 @@ export default function PostEditorPage({
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#f3f8fc]">
-        <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-[#f3f8fc]/90 px-4 py-2 backdrop-blur-xl sm:px-8 md:h-16 md:flex-nowrap md:py-0 md:bg-transparent md:backdrop-blur-none">
+        <div className="fixed top-3 left-4 right-4 z-30 flex min-h-12 flex-wrap justify-between gap-x-3 gap-y-1.5 md:left-[calc(var(--sidebar-width)+1rem)] md:flex-nowrap">
           <div className="order-1 flex items-center gap-3 md:order-none">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+            <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
             <Button
               variant="ghost"
               size="sm"
               onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
+              className="bg-white text-slate-500 hover:bg-sky-100 hover:text-sky-900"
             >
               <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">Back</span>
             </Button>
-            <span className="hidden items-center gap-1.5 text-xs text-slate-400 sm:flex">
-              <Save className="size-3.5" />
-              {statusText}
-            </span>
+            {statusText && (
+              <span className="hidden items-center gap-1.5 text-xs text-slate-500 sm:flex">
+                <Save className="size-3.5" />
+                {statusText}
+              </span>
+            )}
           </div>
 
           <div className="order-3 flex w-full min-w-0 items-center gap-2 md:order-none md:w-auto">
             <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-lg md:flex-none md:overflow-visible">
-              <div className="flex w-max flex-nowrap items-center gap-0.5 rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm sm:gap-1">
+              <div className="flex w-max flex-nowrap items-center gap-0.5 rounded-lg border border-sky-100 bg-white p-1 shadow-md sm:gap-1">
                 <Button
                   type="button"
                   variant="ghost"
@@ -208,19 +206,22 @@ export default function PostEditorPage({
                     label: "Bullet list",
                     icon: List,
                     active: "bulletList",
-                    action: () => editor?.chain().focus().toggleBulletList().run(),
+                    action: () =>
+                      editor?.chain().focus().toggleBulletList().run(),
                   },
                   {
                     label: "Numbered list",
                     icon: ListOrdered,
                     active: "orderedList",
-                    action: () => editor?.chain().focus().toggleOrderedList().run(),
+                    action: () =>
+                      editor?.chain().focus().toggleOrderedList().run(),
                   },
                   {
                     label: "Quote",
                     icon: Quote,
                     active: "blockquote",
-                    action: () => editor?.chain().focus().toggleBlockquote().run(),
+                    action: () =>
+                      editor?.chain().focus().toggleBlockquote().run(),
                   },
                 ].map(({ label, icon: Icon, active, action }) => (
                   <Button
@@ -255,7 +256,7 @@ export default function PostEditorPage({
               type="button"
               variant="ghost"
               onClick={() => navigate(-1)}
-              className="text-slate-500 hover:bg-sky-100"
+              className="bg-white text-slate-500 hover:bg-sky-100"
             >
               Cancel
             </Button>
@@ -274,9 +275,9 @@ export default function PostEditorPage({
                 ))}
             </Button>
           </div>
-        </header>
+        </div>
 
-        <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-12 sm:px-10 lg:pt-6">
+        <main className="mx-auto w-full max-w-4xl px-6 pb-16 pt-40 sm:px-10 md:pt-24">
           {loading ? (
             <PostEditorSkeleton />
           ) : loadError ? (
@@ -285,39 +286,31 @@ export default function PostEditorPage({
             </div>
           ) : (
             <form id={formId} onSubmit={onSubmit} className="flex flex-col">
-            <div className="pb-2">
-              <input
-                id="story-title"
-                value={title}
-                onChange={(event) => onTitleChange(event.target.value)}
-                placeholder="Untitled"
-                maxLength={200}
-                required
-                aria-label="Story title"
-                className="w-full border-0 bg-transparent p-0 text-4xl font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-5xl"
-              />
-            </div>
+              <div className="pb-2">
+                <input
+                  id="story-title"
+                  value={title}
+                  onChange={(event) => onTitleChange(event.target.value)}
+                  placeholder="Untitled"
+                  maxLength={200}
+                  required
+                  aria-label="Story title"
+                  className="w-full border-0 bg-transparent p-0 text-4xl font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-5xl"
+                />
+              </div>
 
-            <div
-              ref={editorContentRef}
-              className="order-3 min-h-[500px] text-slate-700"
-            >
-              <EditorContent editor={editor} />
-            </div>
+              <div className="order-3 min-h-[500px] text-slate-700">
+                <EditorContent editor={editor} />
+              </div>
 
-            <ScrollDownButton
-              contentRef={editorContentRef}
-              hasContent={Boolean(content.trim())}
-            />
-
-            {error && (
-              <p
-                role="alert"
-                className="order-4 mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-              >
-                {error}
-              </p>
-            )}
+              {error && (
+                <p
+                  role="alert"
+                  className="order-4 mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+                >
+                  {error}
+                </p>
+              )}
             </form>
           )}
         </main>

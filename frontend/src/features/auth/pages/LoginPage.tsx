@@ -286,7 +286,7 @@ export default function LoginPage() {
               <Button
                 type="submit"
                 disabled={loading}
-                className="h-11 w-full cursor-pointer bg-sky-800 text-white shadow-sm transition-all hover:bg-sky-900"
+                className="h-11 w-full cursor-pointer bg-sky-800 text-white transition-all hover:bg-sky-900"
               >
                 {loading ? "Signing in..." : "Log in"}
                 {!loading && <ArrowRight className="ml-2 size-4" />}

@@ -1,6 +1,6 @@
 # Folio (BlogPostManager)
 
-Folio is a full-stack blog publishing application. Readers can discover and search public stories, while registered writers can create and manage their own posts. The application also includes an AI writing assistant backed by Groq.
+Folio is a full-stack blog publishing application. Readers can discover and search public stories, while registered writers can create and manage their own posts. The application also includes an AI writing assistant and a reader assistant that answers questions about a story, both backed by Groq.
 
 ## Project Overview
 
@@ -327,8 +327,9 @@ All routes are prefixed with `/api`. Protected routes require `Authorization: Be
 | `POST` | `/api/AI/summarise` | Required | Summarise supplied content. |
 | `POST` | `/api/AI/suggest-titles` | Required | Suggest titles for supplied content. |
 | `POST` | `/api/AI/change-tone` | Required | Rewrite in `professional`, `casual`, `engaging`, or `academic` tone. |
+| `POST` | `/api/reader-assistant/ask` | Public | Answer a question about one story, with the cited passages. Limited to 10 requests per minute per IP address; returns `429` beyond that. |
 
-Blog post create/update bodies contain `title` and `content` (title length 3–200; content length 10–10,000). AI requests contain `content` (1–10,000 characters); tone-change requests also contain `tone`. The development API exposes Swagger UI at `/swagger`.
+Blog post create/update bodies contain `title` and `content` (title length 3–200; content length 10–10,000). AI requests contain `content` (1–10,000 characters); tone-change requests also contain `tone`. Reader assistant requests contain `postId` and `question` (1–1,000 characters). The development API exposes Swagger UI at `/swagger`.
 
 ## Testing
 

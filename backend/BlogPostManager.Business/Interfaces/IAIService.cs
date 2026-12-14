@@ -23,4 +23,9 @@ public interface IAIService
     Task<AITextResponseDto> ChangeToneAsync(
         AIChangeToneRequestDto request,
         CancellationToken cancellationToken);
+
+    Task<AITextResponseDto> AnswerFromSourcesAsync(
+        string question,
+        IReadOnlyList<ReaderAssistantSourceDto> sources,
+        CancellationToken cancellationToken);
 }

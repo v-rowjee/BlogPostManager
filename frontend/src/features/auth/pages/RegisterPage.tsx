@@ -214,7 +214,7 @@ export default function RegisterPage() {
             <Button
               type="submit"
               disabled={loading}
-              className="h-11 w-full bg-sky-800 text-white shadow-sm transition-all cursor-pointer hover:bg-sky-900"
+              className="h-11 w-full bg-sky-800 text-white transition-all cursor-pointer hover:bg-sky-900"
             >
               {loading ? "Creating account..." : "Create account"}
               {!loading && <ArrowRight className="ml-2 size-4" />}

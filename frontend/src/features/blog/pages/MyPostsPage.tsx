@@ -138,10 +138,9 @@ export default function MyPostsPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
+        <div className="fixed top-4 left-4 right-4 z-30 flex items-center justify-between md:left-[calc(var(--sidebar-width)+1rem)]">
           <div className="flex items-center gap-3">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-            <span className="text-sm font-medium text-slate-700">My stories</span>
+            <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
           </div>
 
           <Button
@@ -152,9 +151,9 @@ export default function MyPostsPage() {
             <PenLine className="mr-2 size-4" />
             Write a story
           </Button>
-        </header>
+        </div>
 
-        <main className="w-full px-5 pb-10 pt-8 sm:px-8 lg:px-12">
+        <main className="w-full px-5 pb-10 pt-20 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <section className="mb-8">
               <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">

@@ -80,14 +80,9 @@ export default function ProfilePage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-sky-100 bg-[#edf5fa]/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
-            <span className="text-sm font-medium text-slate-700">My profile</span>
-          </div>
-        </header>
+        <SidebarTrigger className="fixed top-4 left-4 z-30 bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
 
-        <main className="w-full px-5 pb-12 pt-8 sm:px-8 lg:px-12">
+        <main className="w-full px-5 pb-12 pt-20 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white/85 shadow-sm">
               <div className="h-24 bg-gradient-to-r from-sky-800 via-sky-700 to-cyan-600 sm:h-32" />

@@ -186,7 +186,6 @@ export default function EditPostPage() {
     <PostEditorPage
       formId="edit-post-form"
       title={draft.title}
-      content={draft.content}
       editor={editor}
       onTitleChange={(title) =>
         setDraft((current) => ({ ...current, title }))

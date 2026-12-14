@@ -126,36 +126,16 @@ export default function BlogPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-sky-50/90 px-4 backdrop-blur-xl sm:px-6 md:bg-transparent md:backdrop-blur-none">
+        <div className="fixed top-4 left-4 right-4 z-30 flex items-center justify-between md:left-[calc(var(--sidebar-width)+1rem)]">
           <div className="flex items-center gap-3">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+            <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
             <Link to="/" className={`${SERIF} text-2xl font-medium md:hidden`}>
               folio<span className="text-sky-600">.</span>
             </Link>
           </div>
+        </div>
 
-          {isAuthenticated ? (
-            <Button
-              size="sm"
-              className="bg-sky-800 hover:bg-sky-900"
-              onClick={() => navigate("/posts/create")}
-            >
-              <BookOpen className="mr-2 size-4" />
-              Write a story
-            </Button>
-          ) : (
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-sky-200 bg-white/70"
-              onClick={() => navigate("/login")}
-            >
-              Log in
-            </Button>
-          )}
-        </header>
-
-        <main className="w-full px-5 pb-10 pt-4 sm:px-8 lg:px-12">
+        <main className="w-full px-5 pb-10 pt-20 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <h1 className="sr-only">Folio</h1>
 

@@ -1,20 +1,14 @@
 import { Markdown } from "@tiptap/markdown";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
-import {
-  ArrowLeft,
-  BookOpen,
-  CircleAlert,
-  Edit3,
-  Trash2,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, BookOpen, CircleAlert, Edit3, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import NotFoundPage from "@/components/shared/NotFoundPage";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/toast-manager";
 import {
   Empty,
   EmptyContent,
@@ -23,16 +17,16 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import NotFoundPage from "@/components/shared/NotFoundPage";
-import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
-import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
-import { isPostOwnedByUser } from "@/features/blog/post-permissions";
-import ScrollDownButton from "@/features/blog/components/ScrollDownButton";
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
+import { toast } from "@/components/ui/toast-manager";
+import BlogReaderAssistant from "@/features/blog/components/BlogReaderAssistant";
+import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
+import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
+import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { ApiError } from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
@@ -69,8 +63,10 @@ export default function BlogPostPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [deleting, setDeleting] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [assistantOpenPostId, setAssistantOpenPostId] = useState<string | null>(
+    null,
+  );
   const [notFoundPostId, setNotFoundPostId] = useState<string | null>(null);
-  const articleRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -82,7 +78,10 @@ export default function BlogPostPage() {
               ? id
               : null,
           );
-          if (fetchError && !(fetchError instanceof ApiError && fetchError.status === 404)) {
+          if (
+            fetchError &&
+            !(fetchError instanceof ApiError && fetchError.status === 404)
+          ) {
             toast.add({
               title: "Unable to load story",
               description: fetchError.message,
@@ -131,8 +130,8 @@ export default function BlogPostPage() {
   const getReadingTime = (content: string) =>
     Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
 
-  const isOwner =
-    isAuthenticated && isPostOwnedByUser(post, user?.userId);
+  const isOwner = isAuthenticated && isPostOwnedByUser(post, user?.userId);
+  const assistantOpen = Boolean(post && assistantOpenPostId === post.id);
 
   const handleDelete = async () => {
     if (!post) return;
@@ -170,138 +169,149 @@ export default function BlogPostPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-transparent px-4 sm:px-6">
-          <div className="flex items-center gap-2">
-            <SidebarTrigger className="text-slate-600 hover:bg-sky-100 md:hidden" />
+        <div className="fixed top-4 left-4 z-30 flex items-center gap-2 md:left-[calc(var(--sidebar-width)+1rem)]">
+          <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => navigate(-1)}
+            className="bg-white text-slate-600 hover:bg-sky-100 hover:text-sky-900"
+            aria-label="Back"
+          >
+            <ArrowLeft className="size-4" />
+            <span className="hidden sm:inline">Back</span>
+          </Button>
+        </div>
+
+        {isOwner && post && (
+          <div className="fixed top-4 right-4 z-30 flex shrink-0 items-center gap-2">
             <Button
-              variant="ghost"
+              variant="outline"
               size="sm"
-              onClick={() => navigate(-1)}
-              className="text-slate-600 hover:bg-sky-100 hover:text-sky-900"
-              aria-label="Back"
+              onClick={() => navigate(`/posts/${post.id}/edit`)}
+              className="border-sky-200 bg-white text-slate-700 hover:bg-sky-100"
+              aria-label="Edit post"
             >
-              <ArrowLeft className="size-4" />
-              <span className="hidden sm:inline">Back</span>
+              <Edit3 className="size-4" />
+              <span className="hidden sm:inline">Edit</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDeleteDialogOpen(true)}
+              disabled={deleting}
+              className="border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700"
+              aria-label={deleting ? "Deleting post" : "Delete post"}
+            >
+              <Trash2 className="size-4" />
+              <span className="hidden sm:inline">
+                {deleting ? "Deleting..." : "Delete"}
+              </span>
             </Button>
           </div>
+        )}
 
-          {isOwner && post && (
-            <div className="flex shrink-0 items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate(`/posts/${post.id}/edit`)}
-                className="border-sky-200 bg-white text-slate-700 hover:bg-sky-100"
-                aria-label="Edit post"
-              >
-                <Edit3 className="size-4" />
-                <span className="hidden sm:inline">Edit</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setDeleteDialogOpen(true)}
-                disabled={deleting}
-                className="border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700"
-                aria-label={deleting ? "Deleting post" : "Delete post"}
-              >
-                <Trash2 className="size-4" />
-                <span className="hidden sm:inline">
-                  {deleting ? "Deleting..." : "Delete"}
-                </span>
-              </Button>
-            </div>
-          )}
-        </header>
+        <div className="flex flex-1 items-start px-4 pb-10 sm:px-6">
+          <main className="mx-auto min-w-0 w-full max-w-3xl flex-1 px-1 pb-6 pt-16 transition-[max-width] duration-300 ease-out sm:px-4 xl:pt-4">
+            {loading && <BlogPostSkeleton />}
 
-        <main className="mx-auto w-full max-w-3xl px-5 pb-16 pt-2 sm:px-8 sm:pt-4">
-          {loading && <BlogPostSkeleton />}
+            {!loading && postNotFound && <NotFoundPage embedded />}
 
-          {!loading && postNotFound && <NotFoundPage embedded />}
+            {!loading && !postNotFound && error && (
+              <Empty role="alert">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <CircleAlert />
+                  </EmptyMedia>
+                  <EmptyTitle>Could not load this story</EmptyTitle>
+                  <EmptyDescription>{error}</EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate("/")}
+                  >
+                    Back to stories
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            )}
 
-          {!loading && !postNotFound && error && (
-            <Empty role="alert">
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <CircleAlert />
-                </EmptyMedia>
-                <EmptyTitle>Could not load this story</EmptyTitle>
-                <EmptyDescription>{error}</EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button variant="outline" size="sm" onClick={() => navigate("/")}>
-                  Back to stories
-                </Button>
-              </EmptyContent>
-            </Empty>
-          )}
+            {!loading && !postNotFound && !error && !post && (
+              <Empty>
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <BookOpen />
+                  </EmptyMedia>
+                  <EmptyTitle>Story not found</EmptyTitle>
+                  <EmptyDescription>
+                    It may have been moved or deleted.
+                  </EmptyDescription>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => navigate("/")}
+                  >
+                    Explore stories
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            )}
 
-          {!loading && !postNotFound && !error && !post && (
-            <Empty>
-              <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BookOpen />
-                </EmptyMedia>
-                <EmptyTitle>Story not found</EmptyTitle>
-                <EmptyDescription>
-                  It may have been moved or deleted.
-                </EmptyDescription>
-              </EmptyHeader>
-              <EmptyContent>
-                <Button variant="outline" size="sm" onClick={() => navigate("/")}>
-                  Explore stories
-                </Button>
-              </EmptyContent>
-            </Empty>
-          )}
+            {!loading && !postNotFound && !error && post && (
+              <article>
+                <header className="mb-10 border-b-2 border-[#0c2d48] pb-8">
+                  <h1
+                    className={`${SERIF} break-words text-4xl leading-[1.1] !text-[#0c2d48] sm:text-[52px]`}
+                  >
+                    {post.title}
+                  </h1>
 
-          {!loading && !postNotFound && !error && post && (
-            <article ref={articleRef}>
-              <header className="mb-10 border-b-2 border-[#0c2d48] pb-8">
-                <h1
-                  className={`${SERIF} break-words text-4xl leading-[1.1] !text-[#0c2d48] sm:text-[52px]`}
-                >
-                  {post.title}
-                </h1>
-
-                <div className="mt-6 flex items-center gap-3">
-                  <Avatar className="size-10">
-                    <AvatarFallback className="bg-sky-200 font-semibold text-[#0c2d48]">
-                      {post.author.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="text-sm">
-                    <p className="font-semibold">{post.author}</p>
-                    <p className="text-slate-600">
-                      {formatDate(post.createdAt)} ·{" "}
-                      {getReadingTime(post.content)} min read
-                      {post.updatedAt &&
-                        formatDate(post.updatedAt) !==
-                          formatDate(post.createdAt) &&
-                        ` · Updated ${formatDate(post.updatedAt)}`}
-                    </p>
+                  <div className="mt-6 flex items-center gap-3">
+                    <Avatar className="size-10">
+                      <AvatarFallback className="bg-sky-200 font-semibold text-[#0c2d48]">
+                        {post.author.charAt(0).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="text-sm">
+                      <p className="font-semibold">{post.author}</p>
+                      <p className="text-slate-600">
+                        {formatDate(post.createdAt)} ·{" "}
+                        {getReadingTime(post.content)} min read
+                        {post.updatedAt &&
+                          formatDate(post.updatedAt) !==
+                            formatDate(post.createdAt) &&
+                          ` · Updated ${formatDate(post.updatedAt)}`}
+                      </p>
+                    </div>
                   </div>
-                </div>
-              </header>
+                </header>
 
-              {editor ? (
-                <EditorContent editor={editor} />
-              ) : (
-                <BlogPostSkeleton showTitle={false} />
-              )}
-            </article>
+                {editor ? (
+                  <EditorContent editor={editor} />
+                ) : (
+                  <BlogPostSkeleton showTitle={false} />
+                )}
+              </article>
+            )}
+          </main>
+
+          {post && (
+            <BlogReaderAssistant
+              key={post.id}
+              open={assistantOpen}
+              onOpenChange={(open) =>
+                setAssistantOpenPostId(open ? post.id : null)
+              }
+              postId={post.id}
+              postTitle={post.title}
+              postAuthor={post.author}
+            />
           )}
-
-          <ScrollDownButton
-            contentRef={articleRef}
-            hasContent={
-              Boolean(post?.content.trim()) &&
-              Boolean(editor) &&
-              !loading &&
-              !error
-            }
-          />
-        </main>
+        </div>
       </SidebarInset>
 
       <DeleteStoryDialog
