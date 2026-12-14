@@ -2,12 +2,13 @@ import type {
   BlogPostDto,
   BlogPostPageDto,
   BlogPostRequest,
+  BlogPostSort,
 } from "@/features/blog/blog.types";
 import { apiRequest } from "@/services/api";
 
 export const blogService = {
   getAll: () => apiRequest<BlogPostDto[]>("/BlogPosts"),
-  getPage: (skip: number, take: number, search: string, sort: "latest" | "oldest") => {
+  getPage: (skip: number, take: number, search: string, sort: BlogPostSort) => {
     const params = new URLSearchParams({
       skip: String(skip),
       take: String(take),

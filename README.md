@@ -8,7 +8,7 @@ The repository contains a React single-page application, an ASP.NET Core Web API
 
 Implemented features include:
 
-- Public story feed with search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
+- Public story feed with relevance-ranked, typo-tolerant search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
 - Public Markdown story pages.
 - Account registration, password and Google sign-in, profile, and refreshable access tokens.
 - Authenticated post creation, editing, and deletion, restricted to each post's owner.
@@ -26,7 +26,7 @@ Implemented features include:
 | AI | Groq OpenAI-compatible chat completions API; default model `openai/gpt-oss-20b` |
 | Containers and serving | Docker Compose, Docker, Nginx |
 | Hosting | Vercel frontend, Render backend and PostgreSQL (configured through hosting dashboards) |
-| Tests | xUnit, Moq, SQLite in-memory, Vitest, Testing Library, Playwright |
+| Tests | xUnit, Moq, SQLite in-memory, PostgreSQL (search tests), Vitest, Testing Library, Playwright |
 
 ## Architecture
 
@@ -72,7 +72,7 @@ The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled 
 ### Reading and finding stories
 
 - Browse public posts, open a story, and view its author, publication/update dates, and estimated reading time.
-- Search story titles, body text, and author first names.
+- Search story titles, body text, and author first names with PostgreSQL full-text search. Results are ranked by relevance (title, then author, then body text) and can also be sorted by date. If nothing matches, the search falls back to titles and author names with similar spelling, using `pg_trgm`.
 - Sort the public feed newest-first or oldest-first and load additional results in pages of up to 100 posts (the UI requests 10 at a time).
 - View Markdown-formatted content.
 
@@ -317,7 +317,7 @@ All routes are prefixed with `/api`. Protected routes require `Authorization: Be
 | `POST` | `/api/Auth/refresh` | Public | Exchange a valid refresh token and user ID for a new token pair; refresh tokens rotate. |
 | `GET` | `/api/Auth/me` | Required | Return the authenticated user's ID and email. |
 | `GET` | `/api/BlogPosts` | Public | Return all posts, newest first. |
-| `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest` or `oldest`, default `latest`). Search covers title, content, and author's first name. |
+| `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest`, `oldest`, or `relevance`, default `latest`). Search covers title, content, and author's first name; `relevance` ranks the best matches first. |
 | `GET` | `/api/BlogPosts/{id}` | Public | Return a single post by GUID; returns `404` if it does not exist. |
 | `POST` | `/api/BlogPosts` | Required | Create a post owned by the authenticated user. |
 | `PUT` | `/api/BlogPosts/{id}` | Required | Update a post owned by the authenticated user; unavailable or non-owned posts return `404`. |
@@ -338,6 +338,13 @@ Blog post create/update bodies contain `title` and `content` (title length 3–2
 The backend tests use xUnit, Moq, and EF Core SQLite; the repository tests create their own SQLite test database.
 
 ```powershell
+dotnet test backend\BlogPostManager.sln
+```
+
+The search tests need PostgreSQL and are skipped unless `FOLIO_TEST_POSTGRES` is set. Each test creates a temporary database, applies the migrations, and drops the database afterwards. To run them against the Compose database server:
+
+```powershell
+$env:FOLIO_TEST_POSTGRES = 'Host=localhost;Port=5433;Username=postgres;Password=<your password>'
 dotnet test backend\BlogPostManager.sln
 ```
 
@@ -409,4 +416,4 @@ These are potential enhancements, not existing features:
 - Enforce the configured Identity lockout settings, and add backend rate limiting and operational monitoring for authentication and AI endpoints.
 - Automate deployment checks and controlled production migration execution, including a database backup/rollback procedure.
 - Consider an HTTP-only secure-cookie session design to reduce exposure of browser-stored tokens to script access.
-- Expand feed and authentication integration coverage and add tests for pagination/search against PostgreSQL.
+- Expand feed and authentication integration coverage.

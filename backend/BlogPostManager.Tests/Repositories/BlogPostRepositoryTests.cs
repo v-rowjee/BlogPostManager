@@ -1,5 +1,6 @@
 ﻿
 using BlogPostManager.Business.Entities;
+using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.DataAccess.Persistence;
 using BlogPostManager.DataAccess.Repositories;
@@ -61,60 +62,11 @@ public class BlogPostRepositoryTests : IDisposable
         _context.BlogPosts.AddRange(olderPost, newerPost);
         await _context.SaveChangesAsync();
 
-        var result = await _repository.GetPageAsync(0, 1, null, false);
+        var result = await _repository.GetPageAsync(0, 1, null, BlogPostSort.Latest);
 
         var post = Assert.Single(result.Posts);
         Assert.Equal(newerPost.Id, post.Id);
         Assert.Equal(2, result.TotalCount);
-    }
-
-    [Fact]
-    public async Task GetPageAsync_SearchFindsEleventhMatchAcrossTitleAndContent()
-    {
-        var user = await CreateUserAsync("Ved");
-        var now = DateTimeOffset.UtcNow;
-        var matchingPosts = Enumerable.Range(1, 10)
-            .Select(index =>
-            {
-                var post = CreatePost(user, $"Needle title {index}");
-                post.CreatedAt = now.AddMinutes(11 - index);
-                return post;
-            })
-            .ToList();
-        var eleventhMatch = CreatePost(user, "Unrelated title");
-        eleventhMatch.Content = "The search needle is in the content.";
-        eleventhMatch.CreatedAt = now;
-        var unrelatedPost = CreatePost(user, "Unrelated");
-        unrelatedPost.Content = "Nothing to find here.";
-        unrelatedPost.CreatedAt = now.AddMinutes(-1);
-
-        _context.BlogPosts.AddRange([.. matchingPosts, eleventhMatch, unrelatedPost]);
-        await _context.SaveChangesAsync();
-
-        var result = await _repository.GetPageAsync(10, 1, "NEEDLE", false);
-
-        var post = Assert.Single(result.Posts);
-        Assert.Equal(eleventhMatch.Id, post.Id);
-        Assert.Equal(11, result.TotalCount);
-    }
-
-    [Fact]
-    public async Task GetPageAsync_SearchFindsAuthorName()
-    {
-        var matchingAuthor = await CreateUserAsync("Needle");
-        var otherAuthor = await CreateUserAsync("Other");
-        var matchingPost = CreatePost(matchingAuthor, "Unrelated title");
-        matchingPost.Content = "Unrelated content.";
-        var unrelatedPost = CreatePost(otherAuthor, "Unrelated title");
-        unrelatedPost.Content = "Unrelated content.";
-        _context.BlogPosts.AddRange(matchingPost, unrelatedPost);
-        await _context.SaveChangesAsync();
-
-        var result = await _repository.GetPageAsync(0, 10, "needle", false);
-
-        var post = Assert.Single(result.Posts);
-        Assert.Equal(matchingPost.Id, post.Id);
-        Assert.Equal(1, result.TotalCount);
     }
 
     [Fact]

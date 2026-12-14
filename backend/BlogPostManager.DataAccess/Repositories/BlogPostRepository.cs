@@ -1,5 +1,6 @@
 ﻿
 using BlogPostManager.Business.Entities;
+using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.DataAccess.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +9,10 @@ namespace BlogPostManager.DataAccess.Repositories;
 
 public class BlogPostRepository : IBlogPostRepository
 {
+    // A search must be more alike its closest words than this, from 0 to 1, to count as a typo.
+    // Lower values match different words: "react" scores exactly 0.5 against "Reading".
+    private const double TypoSimilarityThreshold = 0.5;
+
     private readonly AppDbContext _context;
 
     public BlogPostRepository(AppDbContext context)
@@ -28,34 +33,103 @@ public class BlogPostRepository : IBlogPostRepository
         int skip,
         int take,
         string? searchTerm,
-        bool oldestFirst)
+        BlogPostSort sort)
     {
         IQueryable<BlogPost> query = _context.BlogPosts
             .Include(post => post.User)
             .AsNoTracking();
 
-        var normalizedSearch = searchTerm?.Trim().ToLowerInvariant();
-        if (!string.IsNullOrEmpty(normalizedSearch))
+        var search = searchTerm?.Trim();
+        if (string.IsNullOrEmpty(search))
         {
-            query = query.Where(post =>
-                post.Title.ToLower().Contains(normalizedSearch) ||
-                post.Content.ToLower().Contains(normalizedSearch) ||
-                (post.User != null &&
-                 post.User.FirstName.ToLower().Contains(normalizedSearch)));
+            return (
+                await OrderByDate(query, sort).Skip(skip).Take(take).ToListAsync(),
+                await query.CountAsync());
         }
 
-        var totalCount = await query.CountAsync();
-        var orderedQuery = oldestFirst
-            ? query.OrderBy(post => post.CreatedAt).ThenBy(post => post.Id)
-            : query.OrderByDescending(post => post.CreatedAt)
-                .ThenByDescending(post => post.Id);
-        var posts = await orderedQuery
-            .Skip(skip)
-            .Take(take)
-            .ToListAsync();
+        var matches = FindFullTextMatches(search);
+        var totalCount = await matches.CountAsync();
+        if (totalCount == 0)
+        {
+            matches = FindSimilarMatches(search);
+            totalCount = await matches.CountAsync();
+        }
 
-        return (posts, totalCount);
+        var results = query.Join(
+            matches,
+            post => post.Id,
+            match => match.PostId,
+            (post, match) => new { Post = post, match.Rank });
+        var orderedPosts = sort == BlogPostSort.Relevance
+            ? results
+                .OrderByDescending(result => result.Rank)
+                .ThenByDescending(result => result.Post.CreatedAt)
+                .ThenByDescending(result => result.Post.Id)
+                .Select(result => result.Post)
+            : OrderByDate(results.Select(result => result.Post), sort);
+
+        return (
+            await orderedPosts.Skip(skip).Take(take).ToListAsync(),
+            totalCount);
     }
+
+    private static IQueryable<BlogPost> OrderByDate(
+        IQueryable<BlogPost> posts,
+        BlogPostSort sort)
+    {
+        return sort == BlogPostSort.Oldest
+            ? posts.OrderBy(post => post.CreatedAt).ThenBy(post => post.Id)
+            : posts.OrderByDescending(post => post.CreatedAt)
+                .ThenByDescending(post => post.Id);
+    }
+
+    /// <summary>
+    /// Finds posts containing every search word, ranked by the weights stored in
+    /// SearchVector: title, then author, then content. The last word also matches as a
+    /// prefix (":*"), because the reader may still be typing it. The 'simple' query finds
+    /// author names that 'english' ignores as stop words, which leave its query null.
+    /// </summary>
+    private IQueryable<SearchMatch> FindFullTextMatches(string search)
+    {
+        return _context.Database.SqlQuery<SearchMatch>(
+            $"""
+            SELECT p."Id" AS "PostId", ts_rank(p."SearchVector", search.query)::float8 AS "Rank"
+            FROM "BlogPosts" p
+            CROSS JOIN (
+                SELECT coalesce(terms.english || terms.simple, terms.simple) AS query
+                FROM (
+                    SELECT
+                        (nullif(plainto_tsquery('english', {search})::text, '') || ':*')::tsquery AS english,
+                        (nullif(plainto_tsquery('simple', {search})::text, '') || ':*')::tsquery AS simple
+                ) terms
+            ) search
+            WHERE p."SearchVector" @@ search.query
+            """);
+    }
+
+    /// <summary>
+    /// Finds posts whose title or author resembles the search, to tolerate typos. Content
+    /// is left out, as comparing whole stories is slow and matches too loosely.
+    /// </summary>
+    private IQueryable<SearchMatch> FindSimilarMatches(string search)
+    {
+        return _context.Database.SqlQuery<SearchMatch>(
+            $"""
+            SELECT candidate."PostId", candidate."Rank"
+            FROM (
+                SELECT
+                    p."Id" AS "PostId",
+                    greatest(
+                        word_similarity({search}, p."Title"),
+                        word_similarity({search}, u."FirstName"))::float8 AS "Rank"
+                FROM "BlogPosts" p
+                LEFT JOIN "AspNetUsers" u ON u."Id" = p."UserId"
+            ) candidate
+            WHERE candidate."Rank" > {TypoSimilarityThreshold}
+            """);
+    }
+
+    private sealed record SearchMatch(Guid PostId, double Rank);
 
     public async Task<BlogPost?> GetByIdAsync(Guid id)
     {

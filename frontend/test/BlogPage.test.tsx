@@ -3,7 +3,14 @@ import type {
   HTMLAttributes,
   InputHTMLAttributes,
 } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -55,6 +62,7 @@ describe("BlogPage", () => {
   const fetchPostPage = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
+    fetchPostPage.mockClear();
     localStorage.clear();
     useAuthStore.setState({ isAuthenticated: false });
     useBlogStore.setState({
@@ -92,5 +100,34 @@ describe("BlogPage", () => {
 
     const story = screen.getByRole("article");
     expect(within(story).getByText("Test Author")).toBeTruthy();
+  });
+
+  it("sorts by relevance while searching and by latest otherwise", async () => {
+    render(
+      <MemoryRouter>
+        <BlogPage />
+      </MemoryRouter>,
+    );
+    expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "", "latest");
+    expect(screen.queryByRole("button", { name: "Relevance" })).toBeNull();
+
+    const searchBox = screen.getByLabelText("Search stories, ideas or authors");
+    fireEvent.change(searchBox, { target: { value: "docker" } });
+    await waitFor(() =>
+      expect(fetchPostPage).toHaveBeenLastCalledWith(
+        0,
+        10,
+        "docker",
+        "relevance",
+      ),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Oldest" }));
+    expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "docker", "oldest");
+
+    fireEvent.change(searchBox, { target: { value: "" } });
+    await waitFor(() =>
+      expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "", "latest"),
+    );
   });
 });

@@ -1,6 +1,7 @@
 ﻿using System.Security.Claims;
 using BlogPostManager.API.Controllers;
 using BlogPostManager.Business.DTOs;
+using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -38,8 +39,13 @@ public class BlogPostsControllerTests
         Assert.Same(posts, ok.Value);
     }
 
-    [Fact]
-    public async Task GetPage_ReturnsRequestedPage()
+    [Theory]
+    [InlineData("latest", BlogPostSort.Latest)]
+    [InlineData("oldest", BlogPostSort.Oldest)]
+    [InlineData("Relevance", BlogPostSort.Relevance)]
+    public async Task GetPage_ReturnsRequestedPage(
+        string sort,
+        BlogPostSort expectedSort)
     {
         var page = new BlogPostPageDto
         {
@@ -47,10 +53,10 @@ public class BlogPostsControllerTests
             TotalCount = 11,
             HasMore = true
         };
-        _service.Setup(service => service.GetPageAsync(10, 10, "topic", true))
+        _service.Setup(service => service.GetPageAsync(10, 10, "topic", expectedSort))
             .ReturnsAsync(page);
 
-        var response = await _controller.GetPage(10, 10, "topic", "oldest");
+        var response = await _controller.GetPage(10, 10, "topic", sort);
 
         var ok = Assert.IsType<OkObjectResult>(response.Result);
         Assert.Same(page, ok.Value);
@@ -72,7 +78,7 @@ public class BlogPostsControllerTests
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<string?>(),
-                It.IsAny<bool>()),
+                It.IsAny<BlogPostSort>()),
             Times.Never);
     }
 
@@ -87,7 +93,7 @@ public class BlogPostsControllerTests
                 It.IsAny<int>(),
                 It.IsAny<int>(),
                 It.IsAny<string?>(),
-                It.IsAny<bool>()),
+                It.IsAny<BlogPostSort>()),
             Times.Never);
     }
 

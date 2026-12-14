@@ -1,5 +1,6 @@
 ﻿
 using BlogPostManager.Business.DTOs;
+using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -47,12 +48,18 @@ public class BlogPostsController : ControllerBase
             });
         }
 
-        var oldestFirst = sort.Equals("oldest", StringComparison.OrdinalIgnoreCase);
-        if (!oldestFirst && !sort.Equals("latest", StringComparison.OrdinalIgnoreCase))
+        BlogPostSort? sortOrder = sort.ToLowerInvariant() switch
+        {
+            "latest" => BlogPostSort.Latest,
+            "oldest" => BlogPostSort.Oldest,
+            "relevance" => BlogPostSort.Relevance,
+            _ => null
+        };
+        if (sortOrder is null)
         {
             return BadRequest(new
             {
-                message = "Sort must be either latest or oldest."
+                message = "Sort must be latest, oldest or relevance."
             });
         }
 
@@ -60,7 +67,7 @@ public class BlogPostsController : ControllerBase
             skip,
             take,
             search,
-            oldestFirst);
+            sortOrder.Value);
 
         return Ok(page);
     }

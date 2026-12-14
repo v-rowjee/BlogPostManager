@@ -141,3 +141,49 @@ VALUES ('20261213015227_AddBlogPostPaginationSupport', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+ALTER TABLE "BlogPosts" ADD "SearchVector" tsvector;
+
+CREATE FUNCTION blog_posts_set_search_vector() RETURNS trigger
+LANGUAGE plpgsql AS $$
+DECLARE
+    author text := (
+        SELECT u."FirstName" FROM "AspNetUsers" u WHERE u."Id" = NEW."UserId");
+BEGIN
+    NEW."SearchVector" :=
+        setweight(to_tsvector('english', NEW."Title"), 'A') ||
+        setweight(to_tsvector('english', coalesce(author, '')), 'B') ||
+        setweight(to_tsvector('simple', coalesce(author, '')), 'B') ||
+        setweight(to_tsvector('english', NEW."Content"), 'C');
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER "TR_BlogPosts_SearchVector"
+BEFORE INSERT OR UPDATE OF "Title", "Content", "UserId" ON "BlogPosts"
+FOR EACH ROW EXECUTE FUNCTION blog_posts_set_search_vector();
+
+CREATE FUNCTION blog_posts_refresh_author() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE "BlogPosts" SET "UserId" = "UserId" WHERE "UserId" = NEW."Id";
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER "TR_AspNetUsers_BlogPostAuthor"
+AFTER UPDATE OF "FirstName" ON "AspNetUsers"
+FOR EACH ROW WHEN (OLD."FirstName" IS DISTINCT FROM NEW."FirstName")
+EXECUTE FUNCTION blog_posts_refresh_author();
+
+UPDATE "BlogPosts" SET "Title" = "Title";
+
+CREATE INDEX "IX_BlogPosts_SearchVector" ON "BlogPosts" USING gin ("SearchVector");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214205616_AddBlogPostFullTextSearch', '10.0.16');
+
+COMMIT;
+
