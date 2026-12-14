@@ -33,6 +33,10 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+  ChatMarkdown,
+  MarkdownText,
+} from "@/features/blog/components/ChatMarkdown";
+import {
   readerAssistantService,
   type ReaderAssistantSource,
 } from "@/services/reader-assistant.service";
@@ -310,8 +314,8 @@ export default function BlogReaderAssistant({
                             </AvatarFallback>
                           </Avatar>
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="rounded-2xl rounded-tl-sm border border-sky-100 bg-sky-50/70 px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap text-[#0c2d48]">
-                              {message.content}
+                            <div className="rounded-2xl rounded-tl-sm border border-sky-100 bg-sky-50/70 px-3 py-2 text-sm leading-relaxed text-[#0c2d48]">
+                              <ChatMarkdown>{message.content}</ChatMarkdown>
                             </div>
                             {message.sources && message.sources.length > 0 && (
                               <div className="px-1 text-[11px] leading-relaxed text-slate-500">
@@ -322,7 +326,7 @@ export default function BlogReaderAssistant({
                                       key={source.number}
                                       value={source.number}
                                     >
-                                      {source.title}: {source.excerpt}
+                                      “<MarkdownText>{source.excerpt}</MarkdownText>”
                                     </li>
                                   ))}
                                 </ol>

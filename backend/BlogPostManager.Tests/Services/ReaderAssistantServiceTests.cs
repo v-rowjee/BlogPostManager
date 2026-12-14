@@ -45,7 +45,7 @@ public class ReaderAssistantServiceTests
             string.Join("\n\n", _promptSources.Select(source => source.Excerpt)));
         var source = Assert.Single(result.Sources);
         Assert.Equal(2, source.Number);
-        Assert.Equal(320, source.Excerpt.Length);
+        Assert.Equal(120, source.Excerpt.Length);
     }
 
     [Theory]

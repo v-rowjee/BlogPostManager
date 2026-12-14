@@ -114,9 +114,7 @@ describe("BlogReaderAssistant on BlogPostPage", () => {
       ),
     ).toBeTruthy();
     expect(
-      screen.getByText(
-        "Designing Calm Interfaces: Thoughtful software respects attention.",
-      ),
+      screen.getByText("“Thoughtful software respects attention.”"),
     ).toBeTruthy();
     expect(readerAssistantService.ask).toHaveBeenCalledWith(
       "post-1",
@@ -125,5 +123,32 @@ describe("BlogReaderAssistant on BlogPostPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear conversation" }));
     expect(screen.getByText("Explore this story together")).toBeTruthy();
+  });
+
+  it("renders Markdown in answers and strips its syntax from sources", async () => {
+    vi.mocked(readerAssistantService.ask).mockResolvedValue({
+      answer: "The stack:\n\n- **Frontend**: React\n- **Backend**: .NET [1]",
+      sources: [
+        {
+          number: 1,
+          title: "Stack",
+          excerpt: "- Built with **React and...",
+          chunkIndex: 0,
+        },
+      ],
+    });
+    renderBlogPostPage();
+
+    fireEvent.click(screen.getByRole("button", { name: "Open AI Assistant" }));
+    fireEvent.click(screen.getByText("Summarize the key takeaways"));
+
+    const bold = await screen.findByText("Frontend");
+    expect(bold.tagName).toBe("STRONG");
+    expect(bold.closest("li")?.textContent).toBe("Frontend: React");
+
+    const log = screen.getByRole("log");
+    expect(log.textContent).toContain("Backend: .NET [1]");
+    expect(log.textContent).toContain("“Built with React and...”");
+    expect(log.textContent).not.toContain("**");
   });
 });

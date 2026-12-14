@@ -7,37 +7,26 @@ public class PostContentChunkerTests
     [Theory]
     [InlineData("")]
     [InlineData(" \n\n ")]
-    public void Chunk_WhenContentIsBlank_ReturnsNoChunks(string content)
+    [InlineData("---")]
+    public void Chunk_WhenContentHasNoText_ReturnsNoChunks(string content)
     {
         Assert.Empty(PostContentChunker.Chunk(content));
     }
 
     [Fact]
-    public void Chunk_CombinesShortParagraphs()
+    public void Chunk_SplitsLinesAndSentences()
     {
         Assert.Equal(
-            ["First.\n\nSecond."],
-            PostContentChunker.Chunk("First.\r\n\r\nSecond."));
+            ["## Stack", "**It is fast.**", "Is it safe?", "Yes.", "1. React", "- .NET 10"],
+            PostContentChunker.Chunk(
+                "## Stack\r\n\r\n**It is fast.** Is it safe? Yes.\n\n1. React\n- .NET 10"));
     }
 
     [Fact]
-    public void Chunk_SplitsLongParagraphsWithinTheLimitWithoutLosingWords()
+    public void Chunk_DoesNotSplitInsideNumbersOrNames()
     {
-        var words = Enumerable.Range(0, 1000).Select(index => $"word{index}").ToArray();
+        const string text = "Version 3.5 of Node.js runs on example.com today.";
 
-        var chunks = PostContentChunker.Chunk(string.Join(' ', words));
-
-        Assert.All(chunks, chunk =>
-            Assert.InRange(chunk.Length, 1, PostContentChunker.MaximumChunkLength));
-        var retained = chunks.SelectMany(chunk => chunk.Split(' ')).ToHashSet();
-        Assert.All(words, word => Assert.Contains(word, retained));
-    }
-
-    [Fact]
-    public void Chunk_WhenTextHasALongUnbrokenRun_DoesNotProduceExcessiveChunks()
-    {
-        var chunks = PostContentChunker.Chunk("Link: " + new string('a', 5000));
-
-        Assert.InRange(chunks.Count, 3, 4);
+        Assert.Equal([text], PostContentChunker.Chunk(text));
     }
 }

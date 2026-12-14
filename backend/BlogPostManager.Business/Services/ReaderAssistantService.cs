@@ -6,7 +6,7 @@ namespace BlogPostManager.Business.Services;
 
 public sealed partial class ReaderAssistantService : IReaderAssistantService
 {
-    private const int MaximumExcerptLength = 320;
+    private const int MaximumExcerptLength = 120;
 
     private readonly IBlogPostRepository _blogPostRepository;
     private readonly IAIService _aiService;
@@ -27,7 +27,7 @@ public sealed partial class ReaderAssistantService : IReaderAssistantService
         if (post is null)
             return null;
 
-        // Stories are short enough to send in full, split into citable parts.
+        // Stories are short enough to send in full, split into citable lines.
         var sources = PostContentChunker.Chunk(post.Content)
             .Select((text, index) => new ReaderAssistantSourceDto
             {
