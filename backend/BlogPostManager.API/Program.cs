@@ -4,6 +4,7 @@ using BlogPostManager.Business.Interfaces;
 using BlogPostManager.Business.Services;
 using BlogPostManager.Business.Entities;
 using BlogPostManager.DataAccess.Repositories;
+using BlogPostManager.API.BackgroundServices;
 using BlogPostManager.API.Middleware;
 using Microsoft.OpenApi;
 using System.Text;
@@ -66,6 +67,22 @@ builder.Services.AddHttpClient<IAIService, AIService>((serviceProvider, client) 
     client.BaseAddress = baseAddress;
     client.Timeout = TimeSpan.FromSeconds(60);
 });
+
+// Embeddings power related posts. Without a Gemini key, they use word matching instead.
+builder.Services.Configure<GeminiOptions>(
+    builder.Configuration.GetSection("Gemini"));
+builder.Services.AddHttpClient<IEmbeddingClient, GeminiEmbeddingClient>(
+    (serviceProvider, client) =>
+    {
+        var geminiOptions = serviceProvider
+            .GetRequiredService<IOptions<GeminiOptions>>()
+            .Value;
+        client.BaseAddress = new Uri(geminiOptions.BaseUrl.TrimEnd('/') + "/");
+        client.Timeout = TimeSpan.FromSeconds(30);
+    });
+builder.Services.AddScoped<IPostEmbeddingRepository, PostEmbeddingRepository>();
+builder.Services.AddScoped<IPostEmbeddingService, PostEmbeddingService>();
+builder.Services.AddHostedService<PostEmbeddingWorker>();
 
 // Nginx and hosted proxies forward the reader's address. Trust only the nearest
 // hop, and only when it connects from a private network.

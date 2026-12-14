@@ -39,6 +39,30 @@ public class BlogPostsControllerTests
     }
 
     [Fact]
+    public async Task GetRelated_ReturnsRelatedPosts()
+    {
+        var id = Guid.NewGuid();
+        var posts = new List<RelatedPostDto> { new() { Title = "Related" } };
+        _service.Setup(service => service.GetRelatedAsync(id, 3))
+            .ReturnsAsync(posts);
+
+        var response = await _controller.GetRelated(id);
+
+        var ok = Assert.IsType<OkObjectResult>(response.Result);
+        Assert.Same(posts, ok.Value);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(11)]
+    public async Task GetRelated_WhenTakeIsOutOfRange_ReturnsBadRequest(int take)
+    {
+        var response = await _controller.GetRelated(Guid.NewGuid(), take);
+
+        Assert.IsType<BadRequestObjectResult>(response.Result);
+    }
+
+    [Fact]
     public async Task GetPage_ReturnsRequestedPage()
     {
         var page = new BlogPostPageDto

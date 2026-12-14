@@ -15,6 +15,9 @@ public interface IBlogPostRepository
 
     Task<BlogPost?> GetByIdAsync(Guid id);
 
+    /// <summary>Gets the posts most like the given one, closest first.</summary>
+    Task<IReadOnlyList<BlogPost>> GetRelatedAsync(Guid id, int take);
+
     Task<BlogPost?> GetByIdForUserAsync(Guid id, string userId);
 
     Task<BlogPost> CreateAsync(BlogPost blogPost);

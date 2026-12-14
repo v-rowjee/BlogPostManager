@@ -13,6 +13,6 @@ public sealed class PostgresFactAttribute : FactAttribute
     public PostgresFactAttribute()
     {
         if (string.IsNullOrWhiteSpace(ConnectionString))
-            Skip = "Set FOLIO_TEST_POSTGRES to run the PostgreSQL search tests.";
+            Skip = "Set FOLIO_TEST_POSTGRES to run the PostgreSQL tests.";
     }
 }

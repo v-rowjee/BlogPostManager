@@ -187,3 +187,35 @@ VALUES ('20261214205616_AddBlogPostFullTextSearch', '10.0.16');
 
 COMMIT;
 
+START TRANSACTION;
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE "BlogPostEmbeddings" (
+    "PostId" uuid NOT NULL,
+    "Model" text NOT NULL,
+    "Embedding" vector(768) NOT NULL,
+    CONSTRAINT "PK_BlogPostEmbeddings" PRIMARY KEY ("PostId"),
+    CONSTRAINT "FK_BlogPostEmbeddings_BlogPosts_PostId" FOREIGN KEY ("PostId")
+        REFERENCES "BlogPosts" ("Id") ON DELETE CASCADE
+);
+
+CREATE FUNCTION blog_posts_delete_embedding() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+    DELETE FROM "BlogPostEmbeddings" WHERE "PostId" = NEW."Id";
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER "TR_BlogPosts_Embedding"
+AFTER UPDATE OF "Title", "Content" ON "BlogPosts"
+FOR EACH ROW WHEN (
+    OLD."Title" IS DISTINCT FROM NEW."Title" OR
+    OLD."Content" IS DISTINCT FROM NEW."Content")
+EXECUTE FUNCTION blog_posts_delete_embedding();
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261214220149_AddBlogPostEmbeddings', '10.0.16');
+
+COMMIT;
+

@@ -77,6 +77,20 @@ public class BlogPostsController : ControllerBase
         return Ok(post);
     }
 
+    // GET: api/blogposts/{id}/related?take=3
+    [HttpGet("{id:guid}/related")]
+    public async Task<ActionResult<IReadOnlyList<RelatedPostDto>>> GetRelated(
+        Guid id,
+        [FromQuery] int take = 3)
+    {
+        if (take is < 1 or > 10)
+            return BadRequest(new { message = "Take must be between 1 and 10." });
+
+        var posts = await _blogPostService.GetRelatedAsync(id, take);
+
+        return Ok(posts);
+    }
+
     // POST: api/blogposts
     [Authorize]
     [HttpPost]

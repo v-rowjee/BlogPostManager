@@ -72,6 +72,22 @@ public class BlogPostService : IBlogPostService
         return MapToDto(post);
     }
 
+    public async Task<IReadOnlyList<RelatedPostDto>> GetRelatedAsync(Guid id, int take)
+    {
+        var posts = await _repository.GetRelatedAsync(id, take);
+
+        return posts
+            .Select(post => new RelatedPostDto
+            {
+                Id = post.Id,
+                Title = post.Title,
+                Author = post.User?.FirstName ?? "Unknown",
+                CreatedAt = post.CreatedAt,
+                ReadingTimeMinutes = GetReadingTimeMinutes(post.Content)
+            })
+            .ToList();
+    }
+
     public async Task<BlogPostDto> CreateAsync(
         CreateBlogPostDto dto,
         string userId)
@@ -153,6 +169,16 @@ public class BlogPostService : IBlogPostService
             userId);
 
         return true;
+    }
+
+    // Matches the estimate the frontend shows on the post itself.
+    private static int GetReadingTimeMinutes(string content)
+    {
+        var wordCount = content
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Length;
+
+        return Math.Max(1, (int)Math.Ceiling(wordCount / 200.0));
     }
 
     private static BlogPostDto MapToDto(BlogPost post)

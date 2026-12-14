@@ -14,6 +14,10 @@ vi.mock("@/services/reader-assistant.service", () => ({
   },
 }));
 
+vi.mock("@/features/blog/components/RelatedPosts", () => ({
+  default: () => null,
+}));
+
 vi.mock("@/components/layouts/AppSidebar", () => ({
   default: () => null,
 }));
@@ -41,6 +45,7 @@ describe("BlogReaderAssistant on BlogPostPage", () => {
   const fetchPostById = vi.fn().mockResolvedValue(null);
 
   beforeEach(() => {
+    vi.stubGlobal("scrollTo", vi.fn());
     vi.mocked(readerAssistantService.ask).mockReset().mockResolvedValue({
       answer: "The story argues that thoughtful software respects attention.",
       sources: [

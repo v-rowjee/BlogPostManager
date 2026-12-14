@@ -2,7 +2,7 @@ name: folio
 
 services:
   db:
-    image: postgres:19-alpine
+    image: pgvector/pgvector:pg19
     container_name: folio-db
     environment:
       POSTGRES_DB: blogpostmanager
@@ -30,6 +30,7 @@ services:
       ConnectionStrings__DefaultConnection: ${ConnectionStrings__DefaultConnection:?Set ConnectionStrings__DefaultConnection in the root .env file}
       Jwt__SecretKey: ${Jwt__SecretKey:?Set Jwt__SecretKey in the root .env file}
       Groq__ApiKey: ${Groq__ApiKey:-}
+      Gemini__ApiKey: ${Gemini__ApiKey:-}
       Google__ClientId: ${Google__ClientId:-}
     ports:
       - "8080:8080"

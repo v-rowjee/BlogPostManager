@@ -6,4 +6,12 @@ export interface BlogPostPageDto {
   hasMore: boolean;
 }
 
+export interface RelatedPostDto {
+  id: string;
+  title: string;
+  author: string;
+  createdAt: string;
+  readingTimeMinutes: number;
+}
+
 export interface BlogPostRequest { title: string; content: string }

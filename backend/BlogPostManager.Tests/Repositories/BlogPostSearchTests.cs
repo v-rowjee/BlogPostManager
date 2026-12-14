@@ -1,50 +1,9 @@
-using BlogPostManager.Business.Entities;
-using BlogPostManager.DataAccess.Persistence;
-using BlogPostManager.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace BlogPostManager.Tests.Repositories;
 
-/// <summary>
-/// Search relies on PostgreSQL features, so these tests run the real migrations in a
-/// temporary database, which is dropped afterwards.
-/// </summary>
-public class BlogPostSearchTests : IAsyncLifetime
+public class BlogPostSearchTests : PostgresTestBase
 {
-    private static readonly DateTimeOffset Now = DateTimeOffset.UtcNow;
-
-    private AppDbContext _context = null!;
-    private BlogPostRepository _repository = null!;
-
-    public async Task InitializeAsync()
-    {
-        if (string.IsNullOrWhiteSpace(PostgresFactAttribute.ConnectionString))
-            return;
-
-        var connection = new NpgsqlConnectionStringBuilder(
-            PostgresFactAttribute.ConnectionString)
-        {
-            Database = $"folio_test_{Guid.NewGuid():N}",
-            Pooling = false
-        };
-        _context = new AppDbContext(
-            new DbContextOptionsBuilder<AppDbContext>()
-                .UseNpgsql(connection.ConnectionString)
-                .Options);
-        await _context.Database.MigrateAsync();
-        _repository = new BlogPostRepository(_context);
-    }
-
-    public async Task DisposeAsync()
-    {
-        if (_context is null)
-            return;
-
-        await _context.Database.EnsureDeletedAsync();
-        await _context.DisposeAsync();
-    }
-
     [PostgresFact]
     public async Task Search_SortsByDate()
     {
@@ -112,13 +71,13 @@ public class BlogPostSearchTests : IAsyncLifetime
         var post = await AddPostAsync("Original", "Unrelated words.", "Ved");
 
         post.Title = "Renamed";
-        await _repository.UpdateAsync(post, post.UserId!);
+        await Repository.UpdateAsync(post, post.UserId!);
         Assert.Single(await SearchAsync("renamed"));
         Assert.Empty(await SearchAsync("original"));
 
-        var author = await _context.Users.SingleAsync();
+        var author = await Context.Users.SingleAsync();
         author.FirstName = "Zachary";
-        await _context.SaveChangesAsync();
+        await Context.SaveChangesAsync();
         Assert.Single(await SearchAsync("zachary"));
     }
 
@@ -128,7 +87,7 @@ public class BlogPostSearchTests : IAsyncLifetime
         for (var index = 0; index < 11; index++)
             await AddPostAsync($"Falcon {index}", "Unrelated words.", "Ved", index);
 
-        var (posts, totalCount) = await _repository.GetPageAsync(
+        var (posts, totalCount) = await Repository.GetPageAsync(
             10, 10, "falcon", false);
 
         var post = Assert.Single(posts);
@@ -158,28 +117,7 @@ public class BlogPostSearchTests : IAsyncLifetime
         string search,
         bool oldestFirst = false)
     {
-        var (posts, _) = await _repository.GetPageAsync(0, 10, search, oldestFirst);
+        var (posts, _) = await Repository.GetPageAsync(0, 10, search, oldestFirst);
         return posts.Select(post => post.Title).ToList();
-    }
-
-    private async Task<BlogPost> AddPostAsync(
-        string title,
-        string content,
-        string author,
-        int daysOld = 0)
-    {
-        var id = Guid.NewGuid().ToString();
-        var post = new BlogPost
-        {
-            Id = Guid.NewGuid(),
-            Title = title,
-            Content = content,
-            CreatedAt = Now.AddDays(-daysOld),
-            User = new ApplicationUser { Id = id, UserName = id, FirstName = author }
-        };
-        _context.BlogPosts.Add(post);
-        await _context.SaveChangesAsync();
-
-        return post;
     }
 }

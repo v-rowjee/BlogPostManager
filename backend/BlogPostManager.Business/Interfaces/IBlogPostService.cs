@@ -15,6 +15,8 @@ public interface IBlogPostService
 
     Task<BlogPostDto?> GetByIdAsync(Guid id);
 
+    Task<IReadOnlyList<RelatedPostDto>> GetRelatedAsync(Guid id, int take);
+
     Task<BlogPostDto> CreateAsync(CreateBlogPostDto dto, string userId);
 
     Task<BlogPostDto?> UpdateAsync(

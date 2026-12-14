@@ -26,6 +26,7 @@ import { toast } from "@/components/ui/toast-manager";
 import BlogReaderAssistant from "@/features/blog/components/BlogReaderAssistant";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
+import RelatedPosts from "@/features/blog/components/RelatedPosts";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { ApiError } from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
@@ -96,6 +97,12 @@ export default function BlogPostPage() {
       active = false;
     };
   }, [id, fetchPostById]);
+
+  // Related posts are at the bottom, so opening one would otherwise start there.
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
   const postNotFound = Boolean(id && notFoundPostId === id);
 
   const editor = useEditor({
@@ -295,6 +302,8 @@ export default function BlogPostPage() {
                 ) : (
                   <BlogPostSkeleton showTitle={false} />
                 )}
+
+                <RelatedPosts key={post.id} postId={post.id} />
               </article>
             )}
           </main>

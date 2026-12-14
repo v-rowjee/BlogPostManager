@@ -9,7 +9,7 @@ The repository contains a React single-page application, an ASP.NET Core Web API
 Implemented features include:
 
 - Public story feed with typo-tolerant full-text search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
-- Public Markdown story pages.
+- Public Markdown story pages, with links to related posts.
 - Account registration, password and Google sign-in, profile, and refreshable access tokens.
 - Authenticated post creation, editing, and deletion, restricted to each post's owner.
 - A rich-text/Markdown editor with formatting, undo/redo, and AI suggestions.
@@ -21,12 +21,12 @@ Implemented features include:
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite 8, React Router, Zustand, Tailwind CSS 4, Tiptap |
 | Backend | ASP.NET Core Web API on .NET 10, C# |
-| Persistence | PostgreSQL 19 (Docker Compose), Entity Framework Core 10, Npgsql |
+| Persistence | PostgreSQL 19 with pgvector (Docker Compose), Entity Framework Core 10, Npgsql |
 | Authentication | ASP.NET Core Identity, JWT bearer access tokens, rotating refresh tokens |
-| AI | Groq OpenAI-compatible chat completions API; default model `openai/gpt-oss-20b` |
+| AI | Groq OpenAI-compatible chat completions API; default model `openai/gpt-oss-20b`. Gemini embeddings for related posts; default model `gemini-embedding-2` |
 | Containers and serving | Docker Compose, Docker, Nginx |
 | Hosting | Vercel frontend, Render backend and PostgreSQL (configured through hosting dashboards) |
-| Tests | xUnit, Moq, SQLite in-memory, PostgreSQL (search tests), Vitest, Testing Library, Playwright |
+| Tests | xUnit, Moq, SQLite in-memory, PostgreSQL (search and related posts tests), Vitest, Testing Library, Playwright |
 
 ## Architecture
 
@@ -43,6 +43,7 @@ flowchart LR
     DB[(PostgreSQL)]
     Identity[ASP.NET Core Identity]
     Groq[Groq API]
+    Gemini[Gemini API]
 
     Browser --> UI
     UI -->|Local development| Vite
@@ -57,6 +58,7 @@ flowchart LR
     API --> Identity
     Identity --> DB
     Business -->|Authenticated AI requests| Groq
+    API -->|Post embeddings, in the background| Gemini
 ```
 
 The API is organized into three projects:
@@ -75,6 +77,7 @@ The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled 
 - Search story titles, body text, and author first names with PostgreSQL full-text search. Results are sorted by date, like the feed. If nothing matches, the search falls back to titles and author names with similar spelling, using `pg_trgm`.
 - Sort the public feed newest-first or oldest-first and load additional results in pages of up to 100 posts (the UI requests 10 at a time).
 - View Markdown-formatted content.
+- See up to three related posts below a story. Every minute, the API looks for new and edited posts and stores a Gemini embedding of each one's title and content. pgvector then finds the posts closest in meaning. Posts without an embedding are matched on the distinctive words they share instead. The section is hidden if nothing is similar enough.
 
 ### Writing and account management
 
@@ -85,7 +88,7 @@ The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled 
 - Use the editor's formatting controls, headings, lists, quotes, undo, and redo.
 - Request AI-generated edits or title suggestions, review the result, then accept or reject it.
 
-AI features require a Groq API key. Other application features do not.
+The writing and reader assistants require a Groq API key. Related posts work without a key, but need a Gemini API key to match on meaning rather than words. Other application features need neither.
 
 ## Repository Structure
 
@@ -117,6 +120,7 @@ The Docker setup creates an empty PostgreSQL database and uses the checked-in EF
 - .NET 10 SDK (for applying/creating migrations, running the API locally, or running backend tests).
 - Node.js 24 and npm (for running the frontend locally; the frontend Docker build uses Node 24).
 - A Groq API key only if you want to use the AI writing assistant.
+- A Gemini API key only if you want related posts to match on meaning.
 
 ## Environment Variables
 
@@ -128,11 +132,12 @@ Copy the root template to `.env` for Docker Compose. Do not commit `.env` or put
 | `POSTGRES_PASSWORD` | Yes for Compose | Password used when the PostgreSQL container initializes. It must match the password in the connection string. |
 | `Jwt__SecretKey` | Yes for the API | Secret used to sign and validate access tokens. Keep it private and use a strong key (at least 32 bytes). |
 | `Groq__ApiKey` | No | Server-side Groq key. Without it, AI endpoints respond that the assistant is not configured. The API also recognizes `GROQ_API_KEY`. |
+| `Gemini__ApiKey` | No | Server-side Gemini key, used to embed posts. Without it, related posts use word matching. Post titles and content are sent to Google, which may use free-tier content to improve its products. |
 | `Google__ClientId` | No | Google OAuth web client ID used by the API to verify Google ID tokens. |
 | `VITE_GOOGLE_CLIENT_ID` | No | The same public Google OAuth web client ID, embedded in the frontend at build time. |
 | `VITE_API_URL` | Frontend only | Public API base URL used by Vite builds, without a trailing slash. The Compose/Nginx setup instead proxies `/api` internally. |
 
-The checked-in `appsettings.json` supplies the JWT issuer (`BlogPostManager`), audience (`BlogPostManager.Client`), access-token lifetime (60 minutes), refresh-token lifetime (30 days), and Groq base URL/model. They can be overridden with standard .NET configuration variables such as `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes`, `Jwt__RefreshTokenExpirationDays`, `Groq__BaseUrl`, and `Groq__Model`.
+The checked-in `appsettings.json` supplies the JWT issuer (`BlogPostManager`), audience (`BlogPostManager.Client`), access-token lifetime (60 minutes), refresh-token lifetime (30 days), and Groq base URL/model. They can be overridden with standard .NET configuration variables such as `Jwt__Issuer`, `Jwt__Audience`, `Jwt__ExpirationMinutes`, `Jwt__RefreshTokenExpirationDays`, `Groq__BaseUrl`, `Groq__Model`, `Gemini__BaseUrl`, and `Gemini__EmbeddingModel`. Changing the embedding model embeds every post again. The new model must accept the same request format and support 768 dimensions.
 
 To enable Google sign-in, create a Google OAuth client ID for a web application and add the frontend's local and deployed origins as authorized JavaScript origins. Set that client ID as both `Google__ClientId` for the API and `VITE_GOOGLE_CLIENT_ID` for the frontend. The frontend value is public and is embedded during the build; the API independently verifies the ID token and requires a verified email. Docker Compose reads both values from the root `.env`; configure the corresponding API and frontend build environment variables when deploying separately.
 
@@ -156,7 +161,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-Set a private database password in both `POSTGRES_PASSWORD` and the `Password=` portion of `ConnectionStrings__DefaultConnection`. Replace the JWT placeholder with a strong secret. `Groq__ApiKey` can remain a placeholder or empty if you do not need AI features. The root `.env` is ignored by Git.
+Set a private database password in both `POSTGRES_PASSWORD` and the `Password=` portion of `ConnectionStrings__DefaultConnection`. Replace the JWT placeholder with a strong secret. `Groq__ApiKey` can remain a placeholder or empty if you do not need AI features. Leave `Gemini__ApiKey` empty if you do not have a key. The root `.env` is ignored by Git.
 
 ### 3. Start Docker Desktop
 
@@ -218,6 +223,12 @@ dotnet ef database update --project backend\BlogPostManager.DataAccess --startup
 ```
 
 Replace `MigrationName` with a descriptive PascalCase name. Review the generated migration, commit it, and apply it to the intended database with `database update`.
+
+If your database volume was created with the `postgres:19-alpine` image this project used before, back it up and rebuild its indexes once, as the pgvector image sorts text differently:
+
+```powershell
+docker compose exec db psql -U postgres -d blogpostmanager -c 'REINDEX DATABASE blogpostmanager'
+```
 
 ### 5. Build and start the application
 
@@ -321,6 +332,7 @@ All routes are prefixed with `/api`. Protected routes require `Authorization: Be
 | `GET` | `/api/BlogPosts` | Public | Return all posts, newest first. |
 | `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest` or `oldest`, default `latest`). Search covers title, content, and author's first name. |
 | `GET` | `/api/BlogPosts/{id}` | Public | Return a single post by GUID; returns `404` if it does not exist. |
+| `GET` | `/api/BlogPosts/{id}/related` | Public | Return the title, author, date, and reading time of similar posts, closest first. `take` defaults to `3` (range `1`–`10`). The list is empty if nothing is similar or the post does not exist. |
 | `POST` | `/api/BlogPosts` | Required | Create a post owned by the authenticated user. |
 | `PUT` | `/api/BlogPosts/{id}` | Required | Update a post owned by the authenticated user; unavailable or non-owned posts return `404`. |
 | `DELETE` | `/api/BlogPosts/{id}` | Required | Delete a post owned by the authenticated user; success returns `204 No Content`. |
@@ -343,7 +355,7 @@ The backend tests use xUnit, Moq, and EF Core SQLite; the repository tests creat
 dotnet test backend\BlogPostManager.sln
 ```
 
-The search tests need PostgreSQL and are skipped unless `FOLIO_TEST_POSTGRES` is set. Each test creates a temporary database, applies the migrations, and drops the database afterwards. To run them against the Compose database server:
+The search and related posts tests need PostgreSQL with pgvector and are skipped unless `FOLIO_TEST_POSTGRES` is set. Each test creates a temporary database, applies the migrations, and drops the database afterwards. To run them against the Compose database server:
 
 ```powershell
 $env:FOLIO_TEST_POSTGRES = 'Host=localhost;Port=5433;Username=postgres;Password=<your password>'
@@ -374,7 +386,7 @@ Pop-Location
 
 ## Deployment
 
-The repository supplies Dockerfiles and the API's CORS allowlist, but does not include Vercel or Render deployment manifests. Configure the services in their dashboards.
+The repository supplies Dockerfiles, the API's CORS allowlist, and `frontend/vercel.json`, which rewrites all paths to `index.html` so React Router handles direct links and shows the app's own 404 page. There is no Render manifest; configure the remaining service settings in the dashboards.
 
 ### Vercel frontend
 
@@ -383,7 +395,7 @@ The repository supplies Dockerfiles and the API's CORS allowlist, but does not i
 3. Set the production environment variable `VITE_API_URL` to the public Render API base URL, without a trailing slash (for example, `https://your-api-service.onrender.com`).
 4. Assign the production domain `https://blog.vedrowjee.com`, which is currently included in the API CORS policy.
 
-`VITE_API_URL` is bundled into the public frontend. Never put the database connection string, JWT signing key, or Groq key in Vercel.
+`VITE_API_URL` is bundled into the public frontend. Never put the database connection string, JWT signing key, or the Groq and Gemini keys in Vercel.
 
 ### Render backend and PostgreSQL
 
@@ -393,7 +405,8 @@ The repository supplies Dockerfiles and the API's CORS allowlist, but does not i
    - `ConnectionStrings__DefaultConnection` — the Render PostgreSQL connection string.
    - `Jwt__SecretKey` — a private, strong signing key.
    - `Groq__ApiKey` (or `GROQ_API_KEY`) — optional; required only for AI features.
-4. Apply EF Core migrations to the **Render** database before serving requests against a fresh database. Database migrations do not run automatically at startup. Verify the target host before applying them; do not use the Docker-development connection string for production.
+   - `Gemini__ApiKey` — optional; lets related posts match on meaning.
+4. Apply EF Core migrations to the **Render** database, which must support the `vector` (pgvector) and `pg_trgm` extensions, before serving requests against a fresh database. Database migrations do not run automatically at startup. Verify the target host before applying them; do not use the Docker-development connection string for production.
 5. The API currently permits browser origins `https://blog.vedrowjee.com`, `http://localhost:5173`, and `http://localhost:3000`. If the production frontend uses a different domain or Vercel preview URLs, add the intended origin to the API CORS policy in `backend/BlogPostManager.API/Program.cs` and redeploy the API. CORS is currently configured in code, not by an environment variable.
 
 Keep production secrets in Render's secret environment settings. Do not commit them or copy them into the frontend configuration.
@@ -406,7 +419,7 @@ Keep production secrets in Render's secret environment settings. Do not commit t
 - The API requires authentication for AI operations and post mutations. Ownership is checked server-side for post updates and deletion; public post reads are intentional.
 - DTO validation enforces required fields, length limits, email format, allowed tone values, and non-whitespace content.
 - CORS allows only the configured production and local origins. It does not allow arbitrary origins or credentialed cross-origin cookies.
-- The Groq key and database/JWT secrets belong on the backend. Root `.env` files are ignored by Git; use environment secrets in hosted deployments.
+- The Groq and Gemini keys and database/JWT secrets belong on the backend. Root `.env` files are ignored by Git; use environment secrets in hosted deployments.
 - The browser persists the session, including tokens, in local storage. Treat the browser profile as sensitive and sign out on shared devices.
 - Unexpected server errors are logged and returned as generic problem details rather than exposing exception details to clients.
 

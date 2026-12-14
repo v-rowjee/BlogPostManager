@@ -2,6 +2,7 @@ import type {
   BlogPostDto,
   BlogPostPageDto,
   BlogPostRequest,
+  RelatedPostDto,
 } from "@/features/blog/blog.types";
 import { apiRequest } from "@/services/api";
 
@@ -18,6 +19,10 @@ export const blogService = {
   },
   getById: (id: string) =>
     apiRequest<BlogPostDto>(`/BlogPosts/${encodeURIComponent(id)}`),
+  getRelated: (id: string) =>
+    apiRequest<RelatedPostDto[]>(
+      `/BlogPosts/${encodeURIComponent(id)}/related`,
+    ),
   create: (data: BlogPostRequest, token: string) =>
     apiRequest<BlogPostDto>("/BlogPosts", {
       method: "POST",

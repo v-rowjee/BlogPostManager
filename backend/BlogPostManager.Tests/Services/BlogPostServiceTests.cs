@@ -50,6 +50,26 @@ public class BlogPostServiceTests
     }
 
     [Fact]
+    public async Task GetRelatedAsync_MapsPostsWithReadingTime()
+    {
+        var id = Guid.NewGuid();
+        var longContent = string.Join(" \n", Enumerable.Repeat("word", 201));
+        _repositoryMock
+            .Setup(repo => repo.GetRelatedAsync(id, 3))
+            .ReturnsAsync(
+            [
+                CreatePost("Short", "A few words", "user-1", "Ved"),
+                CreatePost("Long", longContent, "user-2", "John")
+            ]);
+
+        var result = await _service.GetRelatedAsync(id, 3);
+
+        Assert.Equal(["Short", "Long"], result.Select(post => post.Title));
+        Assert.Equal(["Ved", "John"], result.Select(post => post.Author));
+        Assert.Equal([1, 2], result.Select(post => post.ReadingTimeMinutes));
+    }
+
+    [Fact]
     public async Task GetPageAsync_UsesExtraPostToDetermineWhetherMoreExist()
     {
         var posts = Enumerable.Range(1, 3)
