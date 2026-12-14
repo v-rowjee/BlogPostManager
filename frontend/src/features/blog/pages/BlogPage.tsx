@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import PageHeader from "@/components/layouts/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -22,11 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/toast-manager";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { BlogFeedSkeleton } from "@/features/blog/components/BlogSkeletons";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/auth.store";
@@ -126,21 +123,14 @@ export default function BlogPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
-        <div className="fixed top-4 left-4 right-4 z-30 flex items-center justify-between md:left-[calc(var(--sidebar-width)+1rem)]">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
-            <Link to="/" className={`${SERIF} text-2xl font-medium md:hidden`}>
-              folio<span className="text-sky-600">.</span>
-            </Link>
-          </div>
-        </div>
+        <PageHeader />
 
-        <main className="w-full px-5 pb-10 pt-20 sm:px-8 sm:pt-8 lg:px-12">
+        <main className="w-full px-4 pb-10 pt-5 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <h1 className="sr-only">Folio</h1>
 
             {/* Search and sorting */}
-            <div className="flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center md:flex-col md:items-stretch lg:flex-row lg:items-center">
               <div
                 role="search"
                 className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3"
@@ -167,7 +157,7 @@ export default function BlogPage() {
                 )}
               </div>
 
-              <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+              <div className="flex shrink-0 items-center gap-2 px-1 sm:pl-2">
                 <span className="text-xs font-medium text-slate-500">
                   Sort by
                 </span>
@@ -262,16 +252,16 @@ export default function BlogPage() {
               )}
 
               {featured && (
-                <Link to={`/posts/${featured.id}`} className="mb-10 block">
-                  <Card className="rounded-[20px] border-none bg-sky-200 py-0 text-[#0c2d48] shadow-none">
-                    <CardContent className="p-7 sm:p-10">
+                <Link to={`/posts/${featured.id}`} className="group mb-10 block rounded-[20px] outline-none focus-visible:ring-3 focus-visible:ring-sky-600">
+                  <Card className="rounded-[20px] border-none bg-sky-200 py-0 text-[#0c2d48] shadow-none transition-colors group-hover:bg-sky-300/80">
+                    <CardContent className="p-6 sm:p-8 lg:p-10">
                       <p className="text-sm font-semibold">
                         Latest · {formatDate(featured.createdAt)} ·{" "}
                         {getReadingTime(featured.content)} min read ·{" "}
                         {featured.author}
                       </p>
                       <h2
-                        className={`${SERIF} mt-4 break-words !text-[#0c2d48] text-3xl leading-tight sm:text-5xl`}
+                        className={`${SERIF} mt-4 break-words !text-[#0c2d48] text-3xl leading-tight sm:text-4xl lg:text-5xl`}
                       >
                         {featured.title}
                       </h2>
@@ -280,7 +270,7 @@ export default function BlogPage() {
                       </p>
                       <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold">
                         Read the post
-                        <ArrowUpRight className="size-4" />
+                        <ArrowUpRight className="size-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
                       </span>
                     </CardContent>
                   </Card>
@@ -309,11 +299,11 @@ export default function BlogPage() {
                       <li key={post.id} className="border-b border-sky-200">
                         <Link
                           to={`/posts/${post.id}`}
-                          className="flex flex-col gap-3 py-7 sm:flex-row sm:items-baseline sm:justify-between sm:gap-8"
+                          className="group flex flex-col gap-3 py-6 sm:py-7 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8"
                         >
                           <div className="min-w-0 flex-1">
                             <h3
-                              className={`${SERIF} break-words !text-[#0c2d48] text-[28px] leading-tight`}
+                              className={`${SERIF} break-words !text-[#0c2d48] text-2xl leading-tight group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4 sm:text-[28px]`}
                             >
                               {post.title}
                             </h3>
@@ -322,7 +312,7 @@ export default function BlogPage() {
                             </p>
                           </div>
 
-                          <div className="shrink-0 text-xs text-slate-600 sm:text-right">
+                          <div className="shrink-0 text-xs text-slate-600 lg:text-right">
                             <p className="text-sm font-semibold text-sky-700">
                               {formatDate(post.createdAt)}
                             </p>

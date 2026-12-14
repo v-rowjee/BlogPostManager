@@ -10,13 +10,10 @@ import { useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import PageHeader from "@/components/layouts/PageHeader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
@@ -80,25 +77,25 @@ export default function ProfilePage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <SidebarTrigger className="fixed top-4 left-4 z-30 bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
+        <PageHeader />
 
-        <main className="w-full px-5 pb-12 pt-20 sm:px-8 sm:pt-8 lg:px-12">
+        <main className="w-full px-4 pb-12 pt-5 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <section className="overflow-hidden rounded-3xl border border-sky-100 bg-white/85 shadow-sm">
               <div className="h-24 bg-gradient-to-r from-sky-800 via-sky-700 to-cyan-600 sm:h-32" />
               <div className="px-5 pb-6 sm:px-8 sm:pb-8">
-                <div className="relative -mt-10 flex flex-col gap-5 sm:-mt-12 sm:flex-row sm:items-end sm:justify-between">
-                  <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:items-end sm:gap-4">
-                    <Avatar className="size-20 shrink-0 border-4 border-white bg-sky-100 text-sky-900 sm:size-24">
+                <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="flex min-w-0 flex-col items-start gap-3 sm:flex-row sm:gap-4">
+                    <Avatar className="relative -mt-10 size-20 shrink-0 border-4 border-white bg-sky-100 text-sky-900 sm:-mt-12 sm:size-24">
                       <AvatarFallback className="bg-sky-100 text-3xl font-semibold text-sky-900">
                         {initials}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="min-w-0 pb-0 sm:pb-1">
+                    <div className="min-w-0 max-w-full sm:pt-4">
                       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-sky-700">
                         Writer
                       </p>
-                      <h1 className="mb-0 mt-1 text-3xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-4xl">
+                      <h1 className="mb-0 mt-1 text-2xl leading-tight font-semibold tracking-tight break-words text-slate-900 sm:text-3xl lg:text-4xl">
                         {user?.firstName} {user?.lastName}
                       </h1>
                     </div>
@@ -106,23 +103,23 @@ export default function ProfilePage() {
 
                   <Button
                     onClick={() => navigate("/posts/create")}
-                    className="w-full bg-sky-800 text-white hover:bg-sky-900 sm:w-auto"
+                    className="h-10 w-full bg-sky-800 px-4 text-white hover:bg-sky-900 sm:w-fit lg:mt-4"
                   >
-                    <PenLine className="mr-2 size-4" />
+                    <PenLine className="size-4" />
                     Write a story
                   </Button>
                 </div>
               </div>
             </section>
 
-            <section className="mt-6 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-2xl border border-sky-100 bg-white/80 p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+            <section className="mt-4 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-4">
+              <div className="rounded-2xl border border-sky-100 bg-white/80 p-3 sm:p-5">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                     <BookOpen className="size-4" />
                   </span>
                   <div>
-                    <p className="text-2xl font-semibold text-slate-900">{myPosts.length}</p>
+                    <p className="text-xl font-semibold text-slate-900 sm:text-2xl">{myPosts.length}</p>
                     <p className="text-xs text-slate-500">
                       {myPosts.length === 1 ? "Published story" : "Published stories"}
                     </p>
@@ -130,25 +127,25 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-sky-100 bg-white/80 p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+              <div className="rounded-2xl border border-sky-100 bg-white/80 p-3 sm:p-5">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                     <Clock3 className="size-4" />
                   </span>
                   <div>
-                    <p className="text-2xl font-semibold text-slate-900">{totalReadingTime}</p>
+                    <p className="text-xl font-semibold text-slate-900 sm:text-2xl">{totalReadingTime}</p>
                     <p className="text-xs text-slate-500">Minutes of reading</p>
                   </div>
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-sky-100 bg-white/80 p-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex size-9 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
+              <div className="rounded-2xl border border-sky-100 bg-white/80 p-3 sm:p-5">
+                <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:gap-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-100 text-sky-800">
                     <ShieldCheck className="size-4" />
                   </span>
                   <div>
-                    <p className="text-2xl font-semibold text-slate-900">Active</p>
+                    <p className="text-xl font-semibold text-slate-900 sm:text-2xl">Active</p>
                     <p className="text-xs text-slate-500">Account status</p>
                   </div>
                 </div>
@@ -157,7 +154,7 @@ export default function ProfilePage() {
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
               <section className="overflow-hidden rounded-2xl border border-sky-100 bg-white/80">
-                <div className="flex items-center justify-between border-b border-sky-100 px-5 py-4 sm:px-6">
+                <div className="flex items-center justify-between gap-4 border-b border-sky-100 px-5 py-4 sm:px-6">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-700">
                       Your work
@@ -168,7 +165,7 @@ export default function ProfilePage() {
                   </div>
                   <Link
                     to="/my-posts"
-                    className="text-sm font-medium text-sky-800 hover:text-sky-950"
+                    className="shrink-0 py-2 text-sm font-medium text-sky-800 underline-offset-4 hover:text-sky-950 hover:underline"
                   >
                     View all
                   </Link>
@@ -205,11 +202,11 @@ export default function ProfilePage() {
                       >
                         <Link
                           to={`/posts/${post.id}`}
-                          className="text-lg font-semibold text-slate-900 hover:text-sky-800"
+                          className="text-lg font-semibold break-words text-slate-900 hover:text-sky-800"
                         >
                           {post.title}
                         </Link>
-                        <div className="mt-2 flex flex-wrap items-center gap-4 text-xs text-slate-400">
+                        <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
                           <span className="inline-flex items-center gap-1.5">
                             <CalendarDays className="size-3.5 text-sky-700" />
                             {formatDate(post.createdAt)}
@@ -235,13 +232,13 @@ export default function ProfilePage() {
 
                 <dl className="mt-5 space-y-4">
                   <div>
-                    <dt className="text-xs text-slate-400">Full name</dt>
+                    <dt className="text-xs text-slate-500">Full name</dt>
                     <dd className="mt-1 text-sm font-medium text-slate-700">
                       {user?.firstName} {user?.lastName}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-slate-400">Email address</dt>
+                    <dt className="text-xs text-slate-500">Email address</dt>
                     <dd className="mt-1 break-all text-sm font-medium text-slate-700">
                       {user?.email}
                     </dd>

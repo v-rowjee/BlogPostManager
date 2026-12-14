@@ -218,7 +218,7 @@ export default function AIAssistant({
 
   return (
     <>
-      <div className="rounded-lg border border-sky-100 bg-white/80 p-1 shadow-sm">
+      <div className="shrink-0 rounded-lg border border-sky-100 bg-white p-1">
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -233,7 +233,7 @@ export default function AIAssistant({
             }
           >
             <Sparkles className="size-4" />
-            <span>Ask AI</span>
+            <span className="max-sm:sr-only">Ask AI</span>
             <ChevronDown className="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">

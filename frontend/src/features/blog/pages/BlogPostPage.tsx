@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import PageHeader from "@/components/layouts/PageHeader";
 import NotFoundPage from "@/components/shared/NotFoundPage";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -17,11 +18,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { toast } from "@/components/ui/toast-manager";
 import BlogReaderAssistant from "@/features/blog/components/BlogReaderAssistant";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
@@ -36,7 +33,7 @@ const SERIF = "font-['Newsreader',Georgia,serif]";
 
 // The "!" stops global heading colours turning these white.
 const ARTICLE_CLASSES = [
-  "max-w-none break-words text-[18px] leading-8 text-slate-700 outline-none",
+  "max-w-none break-words text-[17px] leading-[1.8] sm:text-[18px] sm:leading-8 text-slate-700 outline-none",
   "[&_h1]:mb-4 [&_h1]:mt-10 [&_h1]:text-3xl",
   "[&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:text-[28px]",
   "[&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:text-2xl",
@@ -47,8 +44,10 @@ const ARTICLE_CLASSES = [
   "[&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6",
   "[&_a]:text-sky-700 [&_a]:underline [&_a]:underline-offset-4",
   "[&_blockquote]:my-8 [&_blockquote]:border-l-4 [&_blockquote]:border-sky-300 [&_blockquote]:pl-5 [&_blockquote]:italic",
-  "[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-sky-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:text-[0.9em]",
-  "[&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0c2d48] [&_pre]:p-5 [&_pre]:text-sm [&_pre]:leading-6 [&_pre]:text-sky-50",
+  "[&_:not(pre)>code]:inline [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-sky-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:text-[0.9em]",
+  "[&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0c2d48] [&_pre]:p-4 sm:[&_pre]:p-5 [&_pre]:text-sm [&_pre]:leading-6 [&_pre]:text-sky-50",
+  "[&_pre_code]:block [&_pre_code]:w-max [&_pre_code]:min-w-full [&_pre_code]:whitespace-pre [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit",
+  "[&_li>p]:mb-2 [&_blockquote>p:last-child]:mb-0",
   "[&_hr]:my-10 [&_hr]:border-sky-200",
 ].join(" ");
 
@@ -176,50 +175,49 @@ export default function BlogPostPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
-        <div className="fixed top-4 left-4 z-30 flex items-center gap-2 md:left-[calc(var(--sidebar-width)+1rem)]">
-          <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
+        <PageHeader
+          showBrand={false}
+          className="border-sky-200/70 bg-sky-50/90 md:flex md:px-6"
+        >
           <Button
             variant="ghost"
-            size="sm"
             onClick={() => navigate(-1)}
-            className="bg-white text-slate-600 hover:bg-sky-100 hover:text-sky-900"
+            className="h-9 text-slate-600 hover:bg-sky-100 hover:text-sky-900"
             aria-label="Back"
           >
             <ArrowLeft className="size-4" />
             <span className="hidden sm:inline">Back</span>
           </Button>
-        </div>
 
-        {isOwner && post && (
-          <div className="fixed top-4 right-4 z-30 flex shrink-0 items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate(`/posts/${post.id}/edit`)}
-              className="border-sky-200 bg-white text-slate-700 hover:bg-sky-100"
-              aria-label="Edit post"
-            >
-              <Edit3 className="size-4" />
-              <span className="hidden sm:inline">Edit</span>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteDialogOpen(true)}
-              disabled={deleting}
-              className="border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700"
-              aria-label={deleting ? "Deleting post" : "Delete post"}
-            >
-              <Trash2 className="size-4" />
-              <span className="hidden sm:inline">
-                {deleting ? "Deleting..." : "Delete"}
-              </span>
-            </Button>
-          </div>
-        )}
+          {isOwner && post && (
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => navigate(`/posts/${post.id}/edit`)}
+                className="h-9 border-sky-200 bg-white text-slate-700 hover:bg-sky-100"
+                aria-label="Edit post"
+              >
+                <Edit3 className="size-4" />
+                <span className="hidden sm:inline">Edit</span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setDeleteDialogOpen(true)}
+                disabled={deleting}
+                className="h-9 border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700"
+                aria-label={deleting ? "Deleting post" : "Delete post"}
+              >
+                <Trash2 className="size-4" />
+                <span className="hidden sm:inline">
+                  {deleting ? "Deleting..." : "Delete"}
+                </span>
+              </Button>
+            </div>
+          )}
+        </PageHeader>
 
-        <div className="flex flex-1 items-start px-4 pb-10 sm:px-6">
-          <main className="mx-auto min-w-0 w-full max-w-3xl flex-1 px-1 pb-6 pt-16 transition-[max-width] duration-300 ease-out sm:px-4 xl:pt-4">
+        <div className="flex flex-1 items-start px-4 pb-20 sm:px-6">
+          <main className="mx-auto min-w-0 w-full max-w-3xl flex-1 pb-6 pt-8 transition-[max-width] duration-300 ease-out sm:px-4 sm:pt-10">
             {loading && <BlogPostSkeleton />}
 
             {!loading && postNotFound && <NotFoundPage embedded />}
@@ -270,9 +268,9 @@ export default function BlogPostPage() {
 
             {!loading && !postNotFound && !error && post && (
               <article>
-                <header className="mb-10 border-b-2 border-[#0c2d48] pb-8">
+                <header className="mb-8 border-b-2 border-[#0c2d48] pb-6 sm:mb-10 sm:pb-8">
                   <h1
-                    className={`${SERIF} break-words text-4xl leading-[1.1] !text-[#0c2d48] sm:text-[52px]`}
+                    className={`${SERIF} break-words my-0 text-[32px] leading-[1.15] tracking-tight !text-[#0c2d48] sm:text-4xl lg:text-[52px] lg:leading-[1.1]`}
                   >
                     {post.title}
                   </h1>

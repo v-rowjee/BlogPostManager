@@ -37,40 +37,40 @@ export default function RegisterPage() {
   };
 
   return (
-    <main className="min-h-screen w-full bg-[#eaf4fb] lg:h-screen lg:grid lg:grid-cols-2 lg:overflow-hidden">
+    <main className="flex min-h-svh w-full flex-col bg-[#eaf4fb] lg:grid lg:h-svh lg:grid-cols-2 lg:overflow-hidden">
       {" "}
       {/* Branding panel */}
-      <section className="relative flex min-h-[300px] w-full flex-col justify-between overflow-hidden bg-gradient-to-br from-[#102f49] via-[#164766] to-[#23688a] p-8 text-white sm:p-12 lg:h-screen lg:min-h-0 lg:p-12 xl:p-16">
+      <section className="relative flex w-full shrink-0 flex-col justify-between overflow-hidden lg:gap-8 bg-gradient-to-br from-[#102f49] via-[#164766] to-[#23688a] px-6 py-6 text-white sm:px-8 sm:py-8 lg:h-full lg:p-12 xl:p-16">
         {" "}
         <div className="pointer-events-none absolute -right-32 -top-32 size-[500px] rounded-full border border-sky-200/10" />
         <div className="pointer-events-none absolute -right-20 -top-20 size-[350px] rounded-full border border-sky-200/10" />
         <div className="pointer-events-none absolute -bottom-48 -left-32 size-[500px] rounded-full bg-sky-300/10 blur-3xl" />
         <Link
           to="/"
-          className="relative z-10 w-fit text-3xl font-bold tracking-tight"
+          className="relative z-10 w-fit text-2xl font-bold lg:text-3xl tracking-tight"
         >
           folio<span className="text-sky-300">.</span>
         </Link>
-        <div className="relative z-10 my-12 max-w-xl lg:my-0">
-          <div className="mb-8 flex size-12 items-center justify-center rounded-2xl border border-sky-200/20 bg-sky-200/10">
+        <div className="relative z-10 mt-4 max-w-xl lg:mt-0">
+          <div className="mb-8 hidden size-12 items-center justify-center rounded-2xl border border-sky-200/20 bg-sky-200/10 lg:flex">
             <PenLine className="size-5 text-sky-300" />
           </div>
 
-          <p className="mb-5 text-xs font-semibold uppercase tracking-[0.3em] text-sky-300">
+          <p className="mb-5 hidden text-xs font-semibold uppercase tracking-[0.3em] text-sky-300 lg:block">
             A space for ideas
           </p>
 
-          <h1 className="text-4xl font-semibold leading-[1.12] tracking-tight sm:text-5xl xl:text-6xl">
+          <h1 className="my-0 text-2xl font-semibold leading-[1.12] tracking-tight text-white sm:text-3xl lg:text-5xl 2xl:text-6xl">
             Your thoughts deserve to be{" "}
             <span className="text-sky-300">read.</span>
           </h1>
 
-          <p className="mt-7 max-w-md text-base leading-8 text-sky-100/70 sm:text-lg">
+          <p className="mt-7 hidden max-w-md text-lg leading-8 text-sky-100/80 lg:block">
             Discover fresh perspectives, share what inspires you, and become
             part of a community built around ideas.
           </p>
 
-          <div className="mt-10 hidden items-center gap-3 sm:flex">
+          <div className="mt-10 hidden items-center gap-3 lg:flex">
             <div className="flex -space-x-2">
               {["V", "E", "D"].map((letter) => (
                 <div
@@ -92,9 +92,9 @@ export default function RegisterPage() {
         </div>
       </section>
       {/* Registration panel */}
-      <section className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-[#edf6fc] via-[#e7f2fa] to-[#dcecf7] px-6 py-8 sm:px-8 lg:h-screen lg:min-h-0 lg:overflow-hidden lg:px-10 lg:py-6 xl:px-14">
+      <section className="flex w-full flex-1 justify-center bg-gradient-to-br from-[#edf6fc] via-[#e7f2fa] to-[#dcecf7] px-6 py-8 sm:px-8 lg:h-full lg:overflow-y-auto lg:px-10 xl:px-14">
         {" "}
-        <div className="w-full max-w-md">
+        <div className="w-full max-w-md lg:my-auto">
           <Link
             to="/"
             className="mb-6 inline-flex items-center gap-2 text-sm text-slate-500 transition-colors hover:text-sky-800"
@@ -188,7 +188,7 @@ export default function RegisterPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors hover:text-sky-800"
+                  className="absolute inset-y-0 right-0 grid w-11 cursor-pointer place-items-center rounded-r-lg text-slate-500 transition-colors outline-none hover:text-sky-800 focus-visible:ring-3 focus-visible:ring-sky-500"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? (

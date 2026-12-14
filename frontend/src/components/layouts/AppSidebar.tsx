@@ -93,7 +93,7 @@ export default function AppSidebar() {
                       isActive={active}
                       aria-label={item.title}
                       tooltip={item.title}
-                      className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900 ${collapsedMenuButtonClassName}`}
+                      className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-active:bg-sky-100 data-active:text-sky-900 ${collapsedMenuButtonClassName}`}
                     >
                       <item.icon />
                       <span>{item.title}</span>
@@ -119,7 +119,7 @@ export default function AppSidebar() {
                     isActive={location.pathname === item.url}
                     aria-label={item.title}
                     tooltip={item.title}
-                    className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-[active=true]:bg-sky-100 data-[active=true]:text-sky-900 ${collapsedMenuButtonClassName}`}
+                    className={`h-10 text-slate-600 hover:bg-sky-50 hover:text-sky-900 data-active:bg-sky-100 data-active:text-sky-900 ${collapsedMenuButtonClassName}`}
                   >
                     <item.icon />
                     <span>{item.title}</span>

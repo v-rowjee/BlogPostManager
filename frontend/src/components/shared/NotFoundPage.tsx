@@ -2,12 +2,9 @@ import { ArrowRight, BookOpen } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import PageHeader from "@/components/layouts/PageHeader";
 import { Button } from "@/components/ui/button";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 
 interface NotFoundPageProps {
   embedded?: boolean;
@@ -64,9 +61,9 @@ export default function NotFoundPage({ embedded = false }: NotFoundPageProps) {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <SidebarTrigger className="fixed top-4 left-4 z-30 bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
+        <PageHeader />
 
-        <main className="flex min-h-svh items-center justify-center px-5 py-12">
+        <main className="flex flex-1 items-center justify-center px-5 py-12">
           {content}
         </main>
       </SidebarInset>

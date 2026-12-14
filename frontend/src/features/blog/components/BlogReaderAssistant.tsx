@@ -165,7 +165,7 @@ export default function BlogReaderAssistant({
 
       <aside
         aria-label="AI Assistant"
-        className={`fixed bottom-6 right-6 overflow-hidden transition-[width,height,border-radius,box-shadow] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`fixed right-4 bottom-4 overflow-hidden sm:right-6 sm:bottom-6 transition-[width,height,border-radius,box-shadow] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open
             ? "z-40 h-[min(34rem,calc(100svh-6rem))] w-[min(22rem,calc(100vw-2rem))] rounded-2xl shadow-md lg:z-30 lg:w-80 xl:w-[22rem]"
             : "z-30 h-11 w-[9.5rem] rounded-[22px]"
@@ -227,7 +227,7 @@ export default function BlogReaderAssistant({
                           <Button
                             type="button"
                             variant="ghost"
-                            size="icon-xs"
+                            size="icon-sm"
                             onClick={() => {
                               setMessages([]);
                               setError("");
@@ -247,7 +247,7 @@ export default function BlogReaderAssistant({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="icon-xs"
+                    size="icon-sm"
                     onClick={() => onOpenChange(false)}
                     aria-label="Close AI assistant"
                     className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
@@ -390,7 +390,7 @@ export default function BlogReaderAssistant({
                       placeholder="Ask a question about this story..."
                       aria-label="Message AI assistant"
                       rows={1}
-                      className="min-h-8 max-h-28 px-3 py-1.5 text-sm text-[#0c2d48] placeholder:text-slate-400"
+                      className="min-h-8 max-h-28 px-3 py-1.5 text-base text-[#0c2d48] md:text-sm placeholder:text-slate-400"
                     />
                     <InputGroupAddon
                       align="inline-end"

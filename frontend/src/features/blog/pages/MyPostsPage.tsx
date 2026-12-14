@@ -10,16 +10,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import AppSidebar from "@/components/layouts/AppSidebar";
+import PageHeader from "@/components/layouts/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/toast-manager";
 import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
 import { MyPostsSkeleton } from "@/features/blog/components/BlogSkeletons";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/auth.store";
@@ -138,35 +135,33 @@ export default function MyPostsPage() {
       <AppSidebar />
 
       <SidebarInset className="min-w-0 bg-[#edf5fa]">
-        <div className="fixed top-4 left-4 right-4 z-30 flex items-center justify-between md:left-[calc(var(--sidebar-width)+1rem)]">
-          <div className="flex items-center gap-3">
-            <SidebarTrigger className="bg-white text-slate-600 hover:bg-sky-100 md:hidden" />
-          </div>
+        <PageHeader />
 
-          <Button
-            size="sm"
-            className="bg-sky-800 hover:bg-sky-900"
-            onClick={() => navigate("/posts/create")}
-          >
-            <PenLine className="mr-2 size-4" />
-            Write a story
-          </Button>
-        </div>
-
-        <main className="w-full px-5 pb-10 pt-20 sm:px-8 sm:pt-8 lg:px-12">
+        <main className="w-full px-4 pb-10 pt-6 sm:px-8 sm:pt-8 lg:px-12">
           <div className="mx-auto w-full max-w-4xl">
             <section className="mb-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
-                YOUR SPACE
-              </p>
-              <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
-                My stories
-              </h1>
-              <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">
-                Manage the ideas and stories you have shared.
-              </p>
+              <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-sky-700">
+                    Your space
+                  </p>
+                  <h1 className="my-0 mt-2 text-3xl leading-tight font-semibold tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                    My stories
+                  </h1>
+                  <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
+                    Manage the ideas and stories you have shared.
+                  </p>
+                </div>
+                <Button
+                  className="h-10 w-full bg-sky-800 px-4 hover:bg-sky-900 sm:w-auto"
+                  onClick={() => navigate("/posts/create")}
+                >
+                  <PenLine className="size-4" />
+                  Write a story
+                </Button>
+              </div>
 
-              <div className="mt-7 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center">
+              <div className="mt-6 flex flex-col gap-2 rounded-xl border border-sky-100 bg-white/80 p-2 shadow-sm sm:flex-row sm:items-center md:flex-col md:items-stretch lg:flex-row lg:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-sky-100 bg-slate-50 px-3">
                   <Search className="size-4 shrink-0 text-sky-700" />
                   <Input
@@ -188,11 +183,12 @@ export default function MyPostsPage() {
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 sm:pl-2">
+                <div className="flex shrink-0 items-center gap-2 px-1 sm:pl-2">
                   <span className="text-xs font-medium text-slate-500">Sort by</span>
                   <Button
                     variant={sort === "latest" ? "default" : "outline"}
                     size="sm"
+                    aria-pressed={sort === "latest"}
                     onClick={() => setSort("latest")}
                     className={
                       sort === "latest"
@@ -205,6 +201,7 @@ export default function MyPostsPage() {
                   <Button
                     variant={sort === "oldest" ? "default" : "outline"}
                     size="sm"
+                    aria-pressed={sort === "oldest"}
                     onClick={() => setSort("oldest")}
                     className={
                       sort === "oldest"
@@ -276,16 +273,16 @@ export default function MyPostsPage() {
                           : "")
                       }
                     >
-                      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
                         <div className="min-w-0">
                           <Link
                             to={`/posts/${post.id}`}
-                            className="text-xl font-semibold tracking-tight text-slate-900 hover:text-sky-800 sm:text-2xl"
+                            className="text-xl font-semibold tracking-tight break-words text-slate-900 hover:text-sky-800 lg:text-2xl"
                           >
                             {post.title}
                           </Link>
 
-                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-400">
+                          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-slate-500">
                             <span className="inline-flex items-center gap-1.5">
                               <CalendarDays className="size-3.5 text-sky-700" />
                               {formatDate(post.createdAt)}
@@ -299,7 +296,7 @@ export default function MyPostsPage() {
                             )}
                           </div>
 
-                          <p className="mt-4 max-w-2xl line-clamp-2 text-sm leading-6 text-slate-500">
+                          <p className="mt-3 max-w-2xl line-clamp-2 text-sm leading-6 break-words text-slate-600">
                             {getExcerpt(post.content) || "No excerpt available."}
                           </p>
                         </div>
@@ -311,7 +308,7 @@ export default function MyPostsPage() {
                             onClick={() => navigate(`/posts/${post.id}/edit`)}
                             className="border-sky-200 bg-white text-slate-700 hover:bg-sky-50"
                           >
-                            <Edit3 className="mr-2 size-4" />
+                            <Edit3 className="size-4" />
                             Edit
                           </Button>
                           <Button
@@ -321,7 +318,7 @@ export default function MyPostsPage() {
                             disabled={deletingId === post.id}
                             className="border-red-200 bg-white text-red-600 hover:bg-red-50"
                           >
-                            <Trash2 className="mr-2 size-4" />
+                            <Trash2 className="size-4" />
                             {deletingId === post.id ? "Deleting..." : "Delete"}
                           </Button>
                         </div>

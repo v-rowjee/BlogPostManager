@@ -3,7 +3,6 @@ import remarkGfm from "remark-gfm";
 
 const remarkPlugins = [remarkGfm];
 
-// Global `p` and `code` styles are unlayered, so overriding them needs `!`.
 const HEADING_CLASS = "m-0 text-sm font-semibold tracking-normal text-[#0c2d48]";
 
 const components: Components = {
@@ -40,12 +39,12 @@ const components: Components = {
     </blockquote>
   ),
   code: ({ children }) => (
-    <code className="inline! bg-sky-100! px-1! py-0.5! text-xs! text-[#0c2d48]!">
+    <code className="inline bg-sky-100 px-1 py-0.5 text-xs text-[#0c2d48]">
       {children}
     </code>
   ),
   pre: ({ children }) => (
-    <pre className="overflow-x-auto rounded-lg bg-sky-100 p-2.5 [&_code]:p-0!">
+    <pre className="overflow-x-auto rounded-lg bg-sky-100 p-2.5 [&_code]:p-0">
       {children}
     </pre>
   ),
