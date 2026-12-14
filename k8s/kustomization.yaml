@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: folio
+
+resources:
+  - namespace.yaml
+  - db.yaml
+  - api.yaml
+  - frontend.yaml
+
+# To deploy from a registry, set newName and newTag for each image here.
+images:
+  - name: folio-api
+    newTag: latest
+  - name: folio-migrations
+    newTag: latest
+  - name: folio-ui
+    newTag: latest

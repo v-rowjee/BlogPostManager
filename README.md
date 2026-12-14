@@ -24,7 +24,7 @@ Implemented features include:
 | Persistence | PostgreSQL 19 with pgvector (Docker Compose), Entity Framework Core 10, Npgsql |
 | Authentication | ASP.NET Core Identity, JWT bearer access tokens, rotating refresh tokens |
 | AI | Groq OpenAI-compatible chat completions API; default model `openai/gpt-oss-20b`. Gemini embeddings for related posts; default model `gemini-embedding-2` |
-| Containers and serving | Docker Compose, Docker, Nginx |
+| Containers and serving | Docker Compose, Docker, Kubernetes, Nginx |
 | Hosting | Vercel frontend, Render backend and PostgreSQL (configured through hosting dashboards) |
 | Tests | xUnit, Moq, SQLite in-memory, PostgreSQL (search and related posts tests), Vitest, Testing Library, Playwright |
 
@@ -108,6 +108,7 @@ The writing and reader assistants require a Groq API key. Related posts work wit
 | `frontend/Dockerfile` | Builds the Vite app and packages it with Nginx |
 | `frontend/nginx.conf` | Static-site fallback and Docker API proxy |
 | `docker-compose.yml` | Local PostgreSQL, API, and frontend services |
+| `k8s/` | Kubernetes manifests and local deployment script |
 | `.env.example` | Safe template for Docker Compose settings |
 | `frontend/.env.example` | Frontend API URL template |
 
@@ -174,7 +175,7 @@ docker compose version
 
 ### 4. Start PostgreSQL and apply migrations
 
-Migrations are **not** applied automatically when the API starts. For a fresh database, start the Compose database first:
+With Docker Compose, migrations are **not** applied automatically when the API starts. For a fresh database, start the Compose database first:
 
 ```powershell
 docker compose up -d db
@@ -288,6 +289,52 @@ docker compose down -v
 ```
 
 **Warning:** `docker compose down -v` permanently deletes the persisted PostgreSQL data in that volume. Do not use it unless you intentionally want to erase the local database. A new empty database will need the EF migrations applied again.
+
+## Running on Kubernetes
+
+The `k8s/` folder runs the same three services on a local Kubernetes cluster. It is an alternative to Docker Compose with its own, initially empty, database.
+
+1. Create `.env` as described in [step 2](#2-create-and-configure-env) above.
+2. In Docker Desktop, enable Kubernetes in the settings and wait until it is running. `kubectl --context docker-desktop get nodes` should list a node that is `Ready`.
+3. Build the images and deploy them:
+
+   ```powershell
+   .\k8s\deploy.ps1
+   ```
+
+4. Open a connection to the frontend and leave it running, then browse to <http://localhost:3000>:
+
+   ```powershell
+   kubectl --context docker-desktop -n folio port-forward service/frontend 3000:80
+   ```
+
+   If Docker Compose is already using port 3000, stop it or choose another port, such as `3001:80`. Google sign-in only works on origins authorized for your Google client ID.
+
+Run `deploy.ps1` again after changing code, `.env`, or the manifests. `-SkipBuild` reuses the existing images, and `-Context` selects another cluster, which must be able to find the images.
+
+Unlike with Compose, migrations are applied automatically: an init container runs them before each new API pod starts. If a migration fails, the new API version does not start.
+
+PostgreSQL only reads `POSTGRES_PASSWORD` when it creates the database. Changing it in `.env` later does not change the password of an existing database.
+
+```powershell
+# Check the pods, then follow the API or migration logs
+kubectl --context docker-desktop -n folio get pods
+kubectl --context docker-desktop -n folio logs -f deployment/api
+kubectl --context docker-desktop -n folio logs deployment/api -c migrate
+```
+
+To remove everything, **including the Kubernetes database**:
+
+```powershell
+kubectl --context docker-desktop delete namespace folio
+```
+
+The manifests are meant for local use. Before hosting Folio on a public cluster:
+
+- Push the images to a registry and set their names and tags in `k8s/kustomization.yaml`.
+- Add an HTTPS ingress that sends `/api` directly to the `api` service and everything else to `frontend`. Sending `/api` through `frontend` would make all readers share one reader assistant rate limit.
+- Use a managed database or set up backups.
+- Keep the API at one replica. Each replica would count the rate limit separately and embed the same posts.
 
 ## Local Development Without Docker
 

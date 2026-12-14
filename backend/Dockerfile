@@ -15,6 +15,25 @@ RUN dotnet publish "BlogPostManager.API.csproj" \
     --no-restore \
     /p:UseAppHost=false
 
+# Used by Kubernetes to apply migrations: docker build --target migrations
+FROM build AS migrations-build
+
+RUN dotnet tool install dotnet-ef --tool-path /tools --version 10.0.16
+# EF starts the API to find the DbContext, and the API requires a signing key.
+RUN Jwt__SecretKey=only-used-while-building-the-bundle \
+    /tools/dotnet-ef migrations bundle \
+    --project ../BlogPostManager.DataAccess \
+    --configuration Release \
+    --output /app/migrate
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS migrations
+
+WORKDIR /app
+COPY --from=migrations-build /app/migrate .
+
+ENTRYPOINT ["./migrate"]
+
+# Keep the API last, so that it is what a build without --target produces.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 
 WORKDIR /app

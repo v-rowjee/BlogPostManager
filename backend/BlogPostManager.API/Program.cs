@@ -126,6 +126,7 @@ builder.Services.AddRateLimiter(options =>
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks();
 
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
@@ -217,5 +218,6 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+app.MapHealthChecks("/health");
 
 app.Run();

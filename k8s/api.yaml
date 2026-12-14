@@ -1,0 +1,113 @@
+# The frontend's nginx.conf proxies /api to http://api:8080.
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector:
+    app: api
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  # Each replica would count the reader assistant's rate limit separately and
+  # embed the same posts, so keep one until that state is shared.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: api
+  template:
+    metadata:
+      labels:
+        app: api
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1654 # The .NET image's "app" user
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-db
+          image: pgvector/pgvector:pg19
+          command: [sh, -c, "until pg_isready -h db -U postgres; do sleep 2; done"]
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+        # Applies pending migrations before the new API version starts.
+        - name: migrate
+          image: folio-migrations
+          imagePullPolicy: IfNotPresent
+          securityContext: *restricted
+          env:
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom: &connectionString
+                secretKeyRef:
+                  name: folio-secrets
+                  key: ConnectionStrings__DefaultConnection
+            - name: Jwt__SecretKey
+              valueFrom: &jwtKey
+                secretKeyRef:
+                  name: folio-secrets
+                  key: Jwt__SecretKey
+            # The bundle is a single file that unpacks itself here.
+            - name: DOTNET_BUNDLE_EXTRACT_BASE_DIR
+              value: /tmp/bundle
+      containers:
+        - name: api
+          image: folio-api
+          imagePullPolicy: IfNotPresent
+          securityContext: *restricted
+          ports:
+            - containerPort: 8080
+          env:
+            - name: ASPNETCORE_HTTP_PORTS
+              value: "8080"
+            - name: ConnectionStrings__DefaultConnection
+              valueFrom: *connectionString
+            - name: Jwt__SecretKey
+              valueFrom: *jwtKey
+            - name: Groq__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: folio-secrets
+                  key: Groq__ApiKey
+                  optional: true
+            - name: Gemini__ApiKey
+              valueFrom:
+                secretKeyRef:
+                  name: folio-secrets
+                  key: Gemini__ApiKey
+                  optional: true
+            - name: Google__ClientId
+              valueFrom:
+                secretKeyRef:
+                  name: folio-secrets
+                  key: Google__ClientId
+                  optional: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              memory: 512Mi
