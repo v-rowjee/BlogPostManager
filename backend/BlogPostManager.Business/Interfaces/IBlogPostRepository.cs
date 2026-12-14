@@ -1,6 +1,5 @@
 ﻿
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 
 namespace BlogPostManager.Business.Interfaces;
 
@@ -12,7 +11,7 @@ public interface IBlogPostRepository
         int skip,
         int take,
         string? searchTerm,
-        BlogPostSort sort);
+        bool oldestFirst);
 
     Task<BlogPost?> GetByIdAsync(Guid id);
 

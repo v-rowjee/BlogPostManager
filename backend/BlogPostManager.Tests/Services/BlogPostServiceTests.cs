@@ -1,7 +1,6 @@
 ﻿
 using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.Business.Services;
 using Microsoft.Extensions.Logging;
@@ -57,10 +56,10 @@ public class BlogPostServiceTests
             .Select(index => CreatePost($"Post {index}", "Content", "user-1", "Ved"))
             .ToList();
         _repositoryMock
-            .Setup(repo => repo.GetPageAsync(10, 3, "needle", BlogPostSort.Relevance))
+            .Setup(repo => repo.GetPageAsync(10, 3, "needle", true))
             .ReturnsAsync((posts, 12));
 
-        var result = await _service.GetPageAsync(10, 2, "needle", BlogPostSort.Relevance);
+        var result = await _service.GetPageAsync(10, 2, "needle", true);
 
         Assert.Equal(2, result.Items.Count);
         Assert.Equal(12, result.TotalCount);

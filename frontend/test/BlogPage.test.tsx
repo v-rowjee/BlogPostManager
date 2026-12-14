@@ -3,14 +3,7 @@ import type {
   HTMLAttributes,
   InputHTMLAttributes,
 } from "react";
-import {
-  cleanup,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-  within,
-} from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
@@ -62,7 +55,6 @@ describe("BlogPage", () => {
   const fetchPostPage = vi.fn().mockResolvedValue(undefined);
 
   beforeEach(() => {
-    fetchPostPage.mockClear();
     localStorage.clear();
     useAuthStore.setState({ isAuthenticated: false });
     useBlogStore.setState({
@@ -76,11 +68,20 @@ describe("BlogPage", () => {
           createdAt: "2026-01-15T12:00:00Z",
           updatedAt: null,
         },
+        {
+          id: "post-2",
+          title: "An earlier tale",
+          content: "Another short story for readers.",
+          author: "Second Author",
+          userId: "user-2",
+          createdAt: "2026-01-10T12:00:00Z",
+          updatedAt: null,
+        },
       ],
       loading: false,
       loadingMore: false,
       hasLoadedPage: true,
-      totalPosts: 1,
+      totalPosts: 2,
       hasMorePosts: false,
       error: null,
       fetchPostPage,
@@ -98,36 +99,10 @@ describe("BlogPage", () => {
       </MemoryRouter>,
     );
 
-    const story = screen.getByRole("article");
-    expect(within(story).getByText("Test Author")).toBeTruthy();
-  });
+    const featuredStory = screen.getByRole("link", { name: /A story/ });
+    expect(within(featuredStory).getByText(/Test Author/)).toBeTruthy();
 
-  it("sorts by relevance while searching and by latest otherwise", async () => {
-    render(
-      <MemoryRouter>
-        <BlogPage />
-      </MemoryRouter>,
-    );
-    expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "", "latest");
-    expect(screen.queryByRole("button", { name: "Relevance" })).toBeNull();
-
-    const searchBox = screen.getByLabelText("Search stories, ideas or authors");
-    fireEvent.change(searchBox, { target: { value: "docker" } });
-    await waitFor(() =>
-      expect(fetchPostPage).toHaveBeenLastCalledWith(
-        0,
-        10,
-        "docker",
-        "relevance",
-      ),
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Oldest" }));
-    expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "docker", "oldest");
-
-    fireEvent.change(searchBox, { target: { value: "" } });
-    await waitFor(() =>
-      expect(fetchPostPage).toHaveBeenLastCalledWith(0, 10, "", "latest"),
-    );
+    const listedStory = screen.getByRole("link", { name: /An earlier tale/ });
+    expect(within(listedStory).getByText(/Second Author/)).toBeTruthy();
   });
 });

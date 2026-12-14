@@ -1,6 +1,5 @@
 ﻿
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.DataAccess.Persistence;
 using BlogPostManager.DataAccess.Repositories;
@@ -62,7 +61,7 @@ public class BlogPostRepositoryTests : IDisposable
         _context.BlogPosts.AddRange(olderPost, newerPost);
         await _context.SaveChangesAsync();
 
-        var result = await _repository.GetPageAsync(0, 1, null, BlogPostSort.Latest);
+        var result = await _repository.GetPageAsync(0, 1, null, false);
 
         var post = Assert.Single(result.Posts);
         Assert.Equal(newerPost.Id, post.Id);

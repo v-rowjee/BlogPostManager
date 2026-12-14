@@ -1,5 +1,4 @@
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 using BlogPostManager.DataAccess.Persistence;
 using BlogPostManager.DataAccess.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -47,29 +46,17 @@ public class BlogPostSearchTests : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task Relevance_RanksTitleThenAuthorThenContent()
-    {
-        await AddPostAsync("In content", "All about a falcon.", "Ved", daysOld: 0);
-        await AddPostAsync("By author", "Unrelated words.", "Falcon", daysOld: 1);
-        await AddPostAsync("The falcon", "Unrelated words.", "Ved", daysOld: 2);
-
-        Assert.Equal(
-            ["The falcon", "By author", "In content"],
-            await SearchAsync("FALCON"));
-    }
-
-    [PostgresFact]
-    public async Task DateSorts_OverrideRelevance()
+    public async Task Search_SortsByDate()
     {
         await AddPostAsync("In content", "All about a falcon.", "Ved", daysOld: 0);
         await AddPostAsync("The falcon", "Unrelated words.", "Ved", daysOld: 2);
 
         Assert.Equal(
             ["In content", "The falcon"],
-            await SearchAsync("falcon", BlogPostSort.Latest));
+            await SearchAsync("falcon"));
         Assert.Equal(
             ["The falcon", "In content"],
-            await SearchAsync("falcon", BlogPostSort.Oldest));
+            await SearchAsync("falcon", oldestFirst: true));
     }
 
     [PostgresFact]
@@ -142,7 +129,7 @@ public class BlogPostSearchTests : IAsyncLifetime
             await AddPostAsync($"Falcon {index}", "Unrelated words.", "Ved", index);
 
         var (posts, totalCount) = await _repository.GetPageAsync(
-            10, 10, "falcon", BlogPostSort.Relevance);
+            10, 10, "falcon", false);
 
         var post = Assert.Single(posts);
         Assert.Equal("Falcon 10", post.Title);
@@ -169,9 +156,9 @@ public class BlogPostSearchTests : IAsyncLifetime
 
     private async Task<IReadOnlyList<string>> SearchAsync(
         string search,
-        BlogPostSort sort = BlogPostSort.Relevance)
+        bool oldestFirst = false)
     {
-        var (posts, _) = await _repository.GetPageAsync(0, 10, search, sort);
+        var (posts, _) = await _repository.GetPageAsync(0, 10, search, oldestFirst);
         return posts.Select(post => post.Title).ToList();
     }
 

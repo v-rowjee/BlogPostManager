@@ -1,6 +1,5 @@
 ﻿
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using BlogPostManager.DataAccess.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +32,7 @@ public class BlogPostRepository : IBlogPostRepository
         int skip,
         int take,
         string? searchTerm,
-        BlogPostSort sort)
+        bool oldestFirst)
     {
         IQueryable<BlogPost> query = _context.BlogPosts
             .Include(post => post.User)
@@ -43,7 +42,7 @@ public class BlogPostRepository : IBlogPostRepository
         if (string.IsNullOrEmpty(search))
         {
             return (
-                await OrderByDate(query, sort).Skip(skip).Take(take).ToListAsync(),
+                await OrderByDate(query, oldestFirst).Skip(skip).Take(take).ToListAsync(),
                 await query.CountAsync());
         }
 
@@ -55,18 +54,9 @@ public class BlogPostRepository : IBlogPostRepository
             totalCount = await matches.CountAsync();
         }
 
-        var results = query.Join(
-            matches,
-            post => post.Id,
-            match => match.PostId,
-            (post, match) => new { Post = post, match.Rank });
-        var orderedPosts = sort == BlogPostSort.Relevance
-            ? results
-                .OrderByDescending(result => result.Rank)
-                .ThenByDescending(result => result.Post.CreatedAt)
-                .ThenByDescending(result => result.Post.Id)
-                .Select(result => result.Post)
-            : OrderByDate(results.Select(result => result.Post), sort);
+        var orderedPosts = OrderByDate(
+            query.Where(post => matches.Contains(post.Id)),
+            oldestFirst);
 
         return (
             await orderedPosts.Skip(skip).Take(take).ToListAsync(),
@@ -75,25 +65,24 @@ public class BlogPostRepository : IBlogPostRepository
 
     private static IQueryable<BlogPost> OrderByDate(
         IQueryable<BlogPost> posts,
-        BlogPostSort sort)
+        bool oldestFirst)
     {
-        return sort == BlogPostSort.Oldest
+        return oldestFirst
             ? posts.OrderBy(post => post.CreatedAt).ThenBy(post => post.Id)
             : posts.OrderByDescending(post => post.CreatedAt)
                 .ThenByDescending(post => post.Id);
     }
 
     /// <summary>
-    /// Finds posts containing every search word, ranked by the weights stored in
-    /// SearchVector: title, then author, then content. The last word also matches as a
-    /// prefix (":*"), because the reader may still be typing it. The 'simple' query finds
+    /// Finds the IDs of posts containing every search word. The last word also matches as
+    /// a prefix (":*"), because the reader may still be typing it. The 'simple' query finds
     /// author names that 'english' ignores as stop words, which leave its query null.
     /// </summary>
-    private IQueryable<SearchMatch> FindFullTextMatches(string search)
+    private IQueryable<Guid> FindFullTextMatches(string search)
     {
-        return _context.Database.SqlQuery<SearchMatch>(
+        return _context.Database.SqlQuery<Guid>(
             $"""
-            SELECT p."Id" AS "PostId", ts_rank(p."SearchVector", search.query)::float8 AS "Rank"
+            SELECT p."Id" AS "Value"
             FROM "BlogPosts" p
             CROSS JOIN (
                 SELECT coalesce(terms.english || terms.simple, terms.simple) AS query
@@ -108,28 +97,21 @@ public class BlogPostRepository : IBlogPostRepository
     }
 
     /// <summary>
-    /// Finds posts whose title or author resembles the search, to tolerate typos. Content
-    /// is left out, as comparing whole stories is slow and matches too loosely.
+    /// Finds the IDs of posts whose title or author resembles the search, to tolerate
+    /// typos. Content is left out, as comparing whole stories is slow and matches too loosely.
     /// </summary>
-    private IQueryable<SearchMatch> FindSimilarMatches(string search)
+    private IQueryable<Guid> FindSimilarMatches(string search)
     {
-        return _context.Database.SqlQuery<SearchMatch>(
+        return _context.Database.SqlQuery<Guid>(
             $"""
-            SELECT candidate."PostId", candidate."Rank"
-            FROM (
-                SELECT
-                    p."Id" AS "PostId",
-                    greatest(
-                        word_similarity({search}, p."Title"),
-                        word_similarity({search}, u."FirstName"))::float8 AS "Rank"
-                FROM "BlogPosts" p
-                LEFT JOIN "AspNetUsers" u ON u."Id" = p."UserId"
-            ) candidate
-            WHERE candidate."Rank" > {TypoSimilarityThreshold}
+            SELECT p."Id" AS "Value"
+            FROM "BlogPosts" p
+            LEFT JOIN "AspNetUsers" u ON u."Id" = p."UserId"
+            WHERE greatest(
+                word_similarity({search}, p."Title"),
+                word_similarity({search}, u."FirstName"))::float8 > {TypoSimilarityThreshold}
             """);
     }
-
-    private sealed record SearchMatch(Guid PostId, double Rank);
 
     public async Task<BlogPost?> GetByIdAsync(Guid id)
     {

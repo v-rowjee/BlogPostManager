@@ -1,8 +1,4 @@
-import type {
-  BlogPostDto,
-  BlogPostRequest,
-  BlogPostSort,
-} from "@/features/blog/blog.types";
+import type { BlogPostDto, BlogPostRequest } from "@/features/blog/blog.types";
 import { blogService } from "@/services/blog.service";
 import { useAuthStore } from "@/stores/auth.store";
 import { create } from "zustand";
@@ -21,7 +17,7 @@ interface BlogState {
     skip: number,
     take: number,
     search: string,
-    sort: BlogPostSort,
+    sort: "latest" | "oldest",
   ) => Promise<void>;
   fetchPostById: (id: string) => Promise<Error | null>;
   createPost: (data: BlogPostRequest) => Promise<BlogPostDto>;

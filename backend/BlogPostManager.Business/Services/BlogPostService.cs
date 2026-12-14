@@ -1,7 +1,6 @@
 ﻿
 using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Entities;
-using BlogPostManager.Business.Enums;
 using BlogPostManager.Business.Interfaces;
 using Microsoft.Extensions.Logging;
 
@@ -35,13 +34,13 @@ public class BlogPostService : IBlogPostService
         int skip,
         int take,
         string? searchTerm,
-        BlogPostSort sort)
+        bool oldestFirst)
     {
         var (posts, totalCount) = await _repository.GetPageAsync(
             skip,
             take + 1,
             searchTerm,
-            sort);
+            oldestFirst);
         var hasMore = posts.Count > take;
 
         _logger.LogDebug(

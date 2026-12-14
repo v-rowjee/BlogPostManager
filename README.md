@@ -8,7 +8,7 @@ The repository contains a React single-page application, an ASP.NET Core Web API
 
 Implemented features include:
 
-- Public story feed with relevance-ranked, typo-tolerant search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
+- Public story feed with typo-tolerant full-text search, latest/oldest sorting, pagination, excerpts, and reading-time estimates.
 - Public Markdown story pages.
 - Account registration, password and Google sign-in, profile, and refreshable access tokens.
 - Authenticated post creation, editing, and deletion, restricted to each post's owner.
@@ -72,7 +72,7 @@ The browser sends JSON requests to `/api`. In Docker, Nginx serves the compiled 
 ### Reading and finding stories
 
 - Browse public posts, open a story, and view its author, publication/update dates, and estimated reading time.
-- Search story titles, body text, and author first names with PostgreSQL full-text search. Results are ranked by relevance (title, then author, then body text) and can also be sorted by date. If nothing matches, the search falls back to titles and author names with similar spelling, using `pg_trgm`.
+- Search story titles, body text, and author first names with PostgreSQL full-text search. Results are sorted by date, like the feed. If nothing matches, the search falls back to titles and author names with similar spelling, using `pg_trgm`.
 - Sort the public feed newest-first or oldest-first and load additional results in pages of up to 100 posts (the UI requests 10 at a time).
 - View Markdown-formatted content.
 
@@ -186,18 +186,14 @@ dotnet ef --version
 The root `.env` connection string is intended for containers (`Host=db`, port `5432`). EF commands run on your Windows host, so load the settings and change only the database host and published port to `localhost:5433`. Run this block in the same PowerShell window as the EF command:
 
 ```powershell
-$settings = @{}
-Get-Content .env | Where-Object { $_ -match '^[^#][^=]*=' } | ForEach-Object {
-    $name, $value = $_ -split '=', 2
-    $settings[$name.Trim()] = $value.Trim()
-}
+$api = (docker compose config --format json | ConvertFrom-Json).services.api.environment
 
-$connectionString = $settings['ConnectionStrings__DefaultConnection']
+$connectionString = $api.ConnectionStrings__DefaultConnection
 $connectionString = $connectionString.Replace('Host=db;', 'Host=localhost;')
 $connectionString = $connectionString.Replace('Port=5432;', 'Port=5433;')
 $env:ConnectionStrings__DefaultConnection = $connectionString
-$env:Jwt__SecretKey = $settings['Jwt__SecretKey']
-$env:Groq__ApiKey = $settings['Groq__ApiKey']
+$env:Jwt__SecretKey = $api.Jwt__SecretKey
+$env:Groq__ApiKey = $api.Groq__ApiKey
 ```
 
 Apply the checked-in migrations to the Docker PostgreSQL database:
@@ -224,6 +220,12 @@ dotnet ef database update --project backend\BlogPostManager.DataAccess --startup
 Replace `MigrationName` with a descriptive PascalCase name. Review the generated migration, commit it, and apply it to the intended database with `database update`.
 
 ### 5. Build and start the application
+
+If you are using the PowerShell window from step 4, clear its variables first. Docker Compose prefers them over `.env`, so the API container would otherwise look for the database at `localhost:5433` and fail to connect:
+
+```powershell
+Remove-Item Env:ConnectionStrings__DefaultConnection, Env:Jwt__SecretKey, Env:Groq__ApiKey -ErrorAction SilentlyContinue
+```
 
 ```powershell
 docker compose up --build -d
@@ -317,7 +319,7 @@ All routes are prefixed with `/api`. Protected routes require `Authorization: Be
 | `POST` | `/api/Auth/refresh` | Public | Exchange a valid refresh token and user ID for a new token pair; refresh tokens rotate. |
 | `GET` | `/api/Auth/me` | Required | Return the authenticated user's ID and email. |
 | `GET` | `/api/BlogPosts` | Public | Return all posts, newest first. |
-| `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest`, `oldest`, or `relevance`, default `latest`). Search covers title, content, and author's first name; `relevance` ranks the best matches first. |
+| `GET` | `/api/BlogPosts/page` | Public | Return a page of posts. Query parameters: `skip` (default `0`), `take` (default `10`, range `1`–`100`), optional `search`, and `sort` (`latest` or `oldest`, default `latest`). Search covers title, content, and author's first name. |
 | `GET` | `/api/BlogPosts/{id}` | Public | Return a single post by GUID; returns `404` if it does not exist. |
 | `POST` | `/api/BlogPosts` | Required | Create a post owned by the authenticated user. |
 | `PUT` | `/api/BlogPosts/{id}` | Required | Update a post owned by the authenticated user; unavailable or non-owned posts return `404`. |

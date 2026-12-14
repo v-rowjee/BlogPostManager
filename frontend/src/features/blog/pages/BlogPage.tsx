@@ -27,22 +27,16 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar";
-import type { BlogPostSort } from "@/features/blog/blog.types";
 import { BlogFeedSkeleton } from "@/features/blog/components/BlogSkeletons";
 import { useDebounce } from "@/hooks/useDebounce";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
-type SortOption = { value: BlogPostSort; label: string };
+type SortOption = "latest" | "oldest";
 
-const FEED_SORT_OPTIONS: SortOption[] = [
+const SORT_OPTIONS: { value: SortOption; label: string }[] = [
   { value: "latest", label: "Latest" },
   { value: "oldest", label: "Oldest" },
-];
-
-const SEARCH_SORT_OPTIONS: SortOption[] = [
-  { value: "relevance", label: "Relevance" },
-  ...FEED_SORT_OPTIONS,
 ];
 
 const POSTS_PER_PAGE = 10;
@@ -90,14 +84,10 @@ export default function BlogPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
 
   const [search, setSearch] = useState("");
-  const [feedSort, setFeedSort] = useState<BlogPostSort>("latest");
-  const [searchSort, setSearchSort] = useState<BlogPostSort>("relevance");
+  const [sort, setSort] = useState<SortOption>("latest");
 
   const navigate = useNavigate();
   const searchTerm = useDebounce(search, 300).trim();
-  const sort = searchTerm ? searchSort : feedSort;
-  const setSort = searchTerm ? setSearchSort : setFeedSort;
-  const sortOptions = searchTerm ? SEARCH_SORT_OPTIONS : FEED_SORT_OPTIONS;
   const showInitialSkeleton = loading && !hasLoadedPage && posts.length === 0;
 
   // The featured post only appears on the default view.
@@ -182,7 +172,7 @@ export default function BlogPage() {
                   Sort by
                 </span>
 
-                {sortOptions.map((option) => (
+                {SORT_OPTIONS.map((option) => (
                   <Button
                     key={option.value}
                     variant={sort === option.value ? "default" : "outline"}
