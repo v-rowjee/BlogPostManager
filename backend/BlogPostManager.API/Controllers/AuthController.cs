@@ -4,6 +4,7 @@ using BlogPostManager.Business.DTOs;
 using BlogPostManager.Business.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BlogPostManager.API.Controllers;
 
@@ -23,6 +24,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     public async Task<ActionResult<AuthResponseDto>> Register(
         [FromBody] RegisterDto dto)
@@ -45,6 +47,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     public async Task<ActionResult<AuthResponseDto>> Login(
         [FromBody] LoginDto dto)
@@ -71,6 +74,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("google")]
     public async Task<ActionResult<AuthResponseDto>> GoogleLogin(
         [FromBody] GoogleSignInDto dto)
@@ -93,6 +97,7 @@ public class AuthController : ControllerBase
     }
 
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     [HttpPost("refresh")]
     public async Task<ActionResult<AuthResponseDto>> Refresh(
         [FromBody] RefreshTokenRequestDto dto)

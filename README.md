@@ -131,6 +131,7 @@ flowchart LR
 | Search + pagination | Usable with many posts | PostgreSQL full-text search over title, content and author. Falls back to `pg_trgm` fuzzy matching. `skip`/`take` paging. |
 | AI writing assistant | Help writers | `/api/AI/*`: improve, continue, summarise, suggest titles and change tone (Groq). Needs sign-in. |
 | Reader assistant | Answer questions about a story | `/api/reader-assistant/ask` answers with cited passages and is rate limited to 10/min per IP. |
+| Rate limiting | Slow down abuse and protect paid AI calls | ASP.NET Core rate limiter in [Program.cs](backend/BlogPostManager.API/Program.cs). Every endpoint allows 100 requests/min per IP. Register, login, Google sign-in and refresh allow 10/min per IP. The AI writing assistant allows 20/min per user. Over the limit, the API returns `429` with a `Retry-After` header. If Groq hits its quota, the API also returns `429` with its own message. The frontend shows a "Limit reached" toast for both. |
 | Related posts | Discovery | [PostEmbeddingWorker](backend/BlogPostManager.API/BackgroundServices/PostEmbeddingWorker.cs) stores Gemini embeddings, and pgvector finds the nearest posts. Without a key, it falls back to word overlap. |
 
 ## Design Decisions

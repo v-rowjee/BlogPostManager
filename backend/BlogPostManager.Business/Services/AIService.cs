@@ -205,6 +205,14 @@ public class AIService : IAIService
                     "Groq returned status {StatusCode} for operation {Operation}.",
                     (int)response.StatusCode,
                     operation);
+
+                if (response.StatusCode == HttpStatusCode.TooManyRequests)
+                {
+                    throw new AIServiceException(
+                        "The AI service has reached its usage limit. Please try again in a few minutes.",
+                        (int)HttpStatusCode.TooManyRequests);
+                }
+
                 throw new AIServiceException(ProviderFailureMessage);
             }
 

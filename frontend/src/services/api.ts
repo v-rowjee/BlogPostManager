@@ -1,4 +1,5 @@
 import type { AuthenticationResponse } from "@/features/auth/auth.types";
+import { toast } from "@/components/ui/toast-manager";
 import { useAuthStore } from "@/stores/auth.store";
 
 const API_BASE_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
@@ -70,7 +71,9 @@ const refreshAccessToken = async () => {
       throw new Error("Your session expired. Please sign in again.");
     }
     if (!response.ok) {
-      throw new Error(await getErrorMessage(response));
+      const message = await getErrorMessage(response);
+      if (response.status === 429) notifyLimitReached(message);
+      throw new Error(message);
     }
 
     const session = await response.json() as AuthenticationResponse;
@@ -85,9 +88,21 @@ const refreshAccessToken = async () => {
   }
 };
 
+let lastLimitToastAt = 0;
+
+// One toast for any 429: our own rate limiter or the AI provider's quota.
+const notifyLimitReached = (message: string) => {
+  const now = Date.now();
+  if (now - lastLimitToastAt < 5000) return;
+  lastLimitToastAt = now;
+  toast.add({ title: "Limit reached", description: message, type: "warning" });
+};
+
 const parseResponse = async <T>(response: Response): Promise<T> => {
   if (!response.ok) {
-    throw new ApiError(await getErrorMessage(response), response.status);
+    const message = await getErrorMessage(response);
+    if (response.status === 429) notifyLimitReached(message);
+    throw new ApiError(message, response.status);
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;

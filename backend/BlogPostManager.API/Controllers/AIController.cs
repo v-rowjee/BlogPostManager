@@ -3,11 +3,13 @@ using BlogPostManager.Business.Interfaces;
 using BlogPostManager.Business.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace BlogPostManager.API.Controllers;
 
 [ApiController]
 [Authorize]
+[EnableRateLimiting("ai-writer")]
 [Route("api/[controller]")]
 public class AIController : ControllerBase
 {
