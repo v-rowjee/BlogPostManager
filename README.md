@@ -53,30 +53,53 @@ kubectl --context docker-desktop delete namespace folio
 
 ## Architecture
 
+### Deployment
+
 ```mermaid
 flowchart LR
-    Browser([Browser])
-    subgraph K8s["Kubernetes namespace: folio"]
-        FESvc["Service: frontend :80"] --> FE["Deployment: frontend x2<br/>Nginx + React SPA"]
-        FE -- "/api proxy" --> APISvc["Service: api :8080"]
-        APISvc --> API["Deployment: api x1<br/>ASP.NET Core<br/>JWT + Identity, ILogger"]
-        Init["initContainers:<br/>wait-for-db, migrate"] -.-> API
-        API --> DBSvc["Service: db :5432"]
-        DBSvc --> DB[("StatefulSet: db<br/>PostgreSQL + pgvector")]
-        DB --- PVC[("PVC: data 5Gi")]
-        Secret{{"Secret: folio-secrets"}} -.-> API
-        Secret -.-> DB
-        Secret -.-> Init
+    Browser([Browser]) --> FE["Frontend<br/>Nginx + React"]
+    subgraph k8s["Kubernetes (namespace: folio)"]
+        FE -- "/api/*" --> API["API<br/>ASP.NET Core"]
+        API --> DB[("PostgreSQL<br/>+ pgvector")]
     end
-    Browser -- "port-forward :3000" --> FESvc
-    API -- "AI writing + reader assistant" --> Groq[(Groq API)]
-    API -- "post embeddings, every minute" --> Gemini[(Gemini API)]
+    API --> Ext["Groq · Gemini · Google"]
 ```
 
-- The browser loads the SPA from Nginx. Nginx proxies `/api/*` to the `api` Service, so all requests share one origin.
-- Each request goes through the API's three layers: controller (validation, auth) → service (business rules, logging) → repository (EF Core) → PostgreSQL. Unhandled exceptions are logged and returned as a generic `ProblemDetails`.
-- Before a new API pod starts, an init container applies pending EF Core migrations. Separately, a background worker embeds new and edited posts with Gemini to power related posts.
+- Nginx serves the React app and forwards `/api/*` to the API, so the browser talks to one origin.
+- Credentials come from a Kubernetes Secret generated from `.env`.
 
+### Backend
+
+```mermaid
+flowchart LR
+    C["Controllers<br/>(API)"] --> S["Services<br/>(Business)"] --> R["Repositories<br/>(DataAccess)"] --> DB[("PostgreSQL")]
+```
+
+- Controllers handle validation and auth, services hold the business rules, and repositories use EF Core to talk to PostgreSQL.
+- Business defines the repository interfaces and DataAccess implements them, so Business doesn't depend on EF Core.
+
+### AI
+
+```mermaid
+flowchart LR
+    W([Selected text + action]) --> Groq["Groq LLM"] --> Out([Rewritten text])
+```
+
+**Writing assistant:** one LLM call to improve, continue, summarise, suggest titles or change tone.
+
+```mermaid
+flowchart LR
+    Q([Question]) --> Chunk["Post split into<br/>numbered chunks"] --> Groq["Groq LLM"] --> A([Answer citing 1, 2])
+```
+
+**Reader Q&A (RAG):** the post's chunks are the sources, so each answer cites the passage it came from.
+
+```mermaid
+flowchart LR
+    P([New / edited post]) --> Gemini["Gemini<br/>embedding"] --> V[("pgvector")] --> N([Related posts])
+```
+
+**Related posts:** a background worker embeds each post, and pgvector returns the closest ones.
 ## Core Requirements
 
 | Requirement | How I implemented it |
@@ -118,6 +141,23 @@ flowchart LR
 - **Migrations as a separate image.** A Dockerfile target builds an EF bundle, so the runtime API image ships no SDK or EF tools.
 - **AI keys are optional.** Without Groq, the AI endpoints return a clear "not configured" error. Without Gemini, related posts use word matching. Core CRUD works with no keys at all.
 - **Tokens in localStorage.** This keeps the SPA simple and needs no CSRF protection. The trade-off is exposure to XSS, reduced by short-lived (60 min) access tokens and refresh-token rotation.
+
+## Future Work
+
+**AI**
+
+- **Daily AI quota per user.** AI calls are only limited per minute, so a few heavy users could use up the shared Groq daily limit. Store a daily count per user in PostgreSQL, show "X of N left today", and keep a global cap below Groq's limit.
+- **Streaming AI responses.** The AI assistant waits for the full Groq completion before showing anything. Streaming tokens to the editor as they arrive would make long actions like "continue" feel much faster.
+
+**Usability**
+
+- **Image uploads.** Posts are text only. Store cover and inline images in object storage (S3 or Azure Blob Storage) and keep only their URLs in the database.
+- **Scaling the API.** The API runs as 1 replica because the rate limiter and embedding worker keep state in memory. Moving that state to Redis or PostgreSQL would allow more replicas, so the app stays responsive under heavier traffic.
+
+**Security**
+
+- **User roles.** Every account has the same permissions. Add an admin role through ASP.NET Identity so admins can moderate or remove any post and manage users.
+- **Stronger session security.** Move the refresh token from localStorage to an httpOnly, SameSite cookie so injected scripts can't read it, and add email verification and password reset.
 
 ## Running Tests
 
