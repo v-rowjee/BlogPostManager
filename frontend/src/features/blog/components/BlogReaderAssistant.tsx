@@ -5,7 +5,7 @@ import {
   CornerDownRight,
   LoaderCircle,
   RotateCcw,
-  Sparkles,
+  MessageSquareText,
   XIcon,
 } from "lucide-react";
 import {
@@ -16,7 +16,6 @@ import {
   type KeyboardEvent,
 } from "react";
 
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -167,15 +166,15 @@ export default function BlogReaderAssistant({
         aria-label="AI Assistant"
         className={`fixed right-4 bottom-4 overflow-hidden sm:right-6 sm:bottom-6 transition-[width,height,border-radius,box-shadow] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           open
-            ? "z-40 h-[min(34rem,calc(100svh-6rem))] w-[min(22rem,calc(100vw-2rem))] rounded-2xl shadow-md lg:z-30 lg:w-80 xl:w-[22rem]"
+            ? "z-40 h-[min(34rem,calc(100svh-6rem))] w-[min(22rem,calc(100vw-2rem))] rounded-2xl shadow-[0_8px_24px_rgba(15,29,43,0.08)] lg:z-30 lg:w-80 xl:w-[22rem]"
             : "z-30 h-11 w-[9.5rem] rounded-[22px]"
         }`}
       >
         <Card
           className={`relative flex size-full flex-col gap-0 overflow-hidden py-0 ring-0 transition-[border-radius,background-color,border-color,color] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             open
-              ? "rounded-2xl border border-sky-200/80 bg-white text-[#0c2d48]"
-              : "rounded-[22px] border border-sky-700/20 bg-[#0c2d48] text-white"
+              ? "rounded-2xl border border-border bg-card text-foreground"
+              : "rounded-[22px] border border-transparent bg-primary text-primary-foreground"
           }`}
         >
           <button
@@ -187,13 +186,11 @@ export default function BlogReaderAssistant({
             className={`absolute inset-0 z-10 flex cursor-pointer items-center justify-center gap-2 pr-4 pl-3 text-sm font-medium whitespace-nowrap text-white transition-[opacity,background-color] ${
               open
                 ? "pointer-events-none opacity-0 duration-100"
-                : "opacity-100 delay-150 duration-200 hover:bg-sky-800"
+                : "opacity-100 delay-150 duration-200 hover:bg-[oklch(0.391_0.09_240.876)]"
             }`}
           >
-            <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sky-400/20 text-sky-200">
-              <Sparkles className="size-3.5" />
-            </span>
-            <span>AI Assistant</span>
+            <MessageSquareText className="size-4 shrink-0" aria-hidden="true" />
+            <span>Ask this story</span>
           </button>
 
           <div
@@ -206,14 +203,14 @@ export default function BlogReaderAssistant({
             }`}
           >
             <TooltipProvider>
-              <div className="flex items-center justify-between gap-2 border-b border-sky-100 bg-sky-50/50 px-3.5 py-2.5">
+              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
                 <div className="flex min-w-0 items-center gap-2">
-                  <Sparkles className="size-4 shrink-0 text-sky-700" />
+                  <MessageSquareText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                   <div className="min-w-0">
-                    <h2 className="m-0 font-heading text-sm font-semibold leading-tight text-[#0c2d48]">
-                      AI Assistant
+                    <h2 className="text-sm leading-5 font-medium">
+                      Ask this story
                     </h2>
-                    <p className="truncate text-[11px] text-slate-500">
+                    <p className="truncate text-xs text-muted-foreground">
                       {postTitle} · {postAuthor}
                     </p>
                   </div>
@@ -234,7 +231,7 @@ export default function BlogReaderAssistant({
                             }}
                             disabled={isSending}
                             aria-label="Clear conversation"
-                            className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
+                            className="text-muted-foreground hover:bg-muted hover:text-foreground"
                           />
                         }
                       >
@@ -250,28 +247,28 @@ export default function BlogReaderAssistant({
                     size="icon-sm"
                     onClick={() => onOpenChange(false)}
                     aria-label="Close AI assistant"
-                    className="text-slate-500 hover:bg-sky-100 hover:text-sky-900"
+                    className="text-muted-foreground hover:bg-muted hover:text-foreground"
                   >
                     <XIcon className="size-4" />
                   </Button>
                 </div>
               </div>
 
-              <div className="min-h-0 flex-1 overflow-y-auto px-3.5 py-3.5">
+              <div className="min-h-0 flex-1 overflow-y-auto p-4">
                 {messages.length === 0 ? (
                   <div className="flex h-full flex-col justify-between gap-4">
-                    <div className="px-1 pt-1">
-                      <h3 className="font-['Newsreader',Georgia,serif] text-lg font-medium text-[#0c2d48]">
+                    <div>
+                      <h3 className="font-serif text-xl leading-tight">
                         Explore this story together
                       </h3>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Pick a prompt or ask anything about this story.
+                      <p className="mt-1 text-[13px] leading-5 text-secondary-foreground">
+                        Answers come from this story only, with the passages they quote
                       </p>
                     </div>
 
-                    <div className="space-y-1.5">
-                      <p className="px-1 text-[11px] font-medium uppercase tracking-wider text-slate-400">
-                        Suggested prompts
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">
+                        Try asking
                       </p>
                       <div className="grid gap-1.5">
                         {SUGGESTED_PROMPTS.map((prompt) => (
@@ -281,10 +278,10 @@ export default function BlogReaderAssistant({
                             variant="outline"
                             onClick={() => void sendMessage(prompt)}
                             disabled={isSending}
-                            className="h-auto w-full justify-between rounded-xl border-sky-100 bg-sky-50/40 px-3 py-2 text-left text-xs font-medium whitespace-normal text-[#0c2d48] hover:border-sky-200 hover:bg-sky-50"
+                            className="h-auto w-full justify-between rounded-lg bg-card px-3 py-2 text-left text-[13px] font-normal whitespace-normal text-foreground hover:bg-muted"
                           >
                             <span>{prompt}</span>
-                            <CornerDownRight className="size-3.5 shrink-0 text-sky-700" />
+                            <CornerDownRight className="size-4 shrink-0 text-muted-foreground" />
                           </Button>
                         ))}
                       </div>
@@ -292,34 +289,29 @@ export default function BlogReaderAssistant({
                   </div>
                 ) : (
                   <div
-                    className="flex flex-col gap-3"
+                    className="flex flex-col gap-4"
                     role="log"
                     aria-label="Chat messages"
                   >
                     {messages.map((message) =>
                       message.role === "user" ? (
                         <div key={message.id} className="flex justify-end">
-                          <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-sky-800 px-3 py-2 text-sm leading-relaxed whitespace-pre-wrap text-white">
+                          <div className="max-w-[85%] rounded-xl rounded-br-sm bg-accent px-3 py-2 text-sm leading-6 whitespace-pre-wrap text-accent-foreground">
                             {message.content}
                           </div>
                         </div>
                       ) : (
                         <div
                           key={message.id}
-                          className="flex items-start gap-2"
+                          className="min-w-0"
                         >
-                          <Avatar size="sm" className="mt-0.5 shrink-0">
-                            <AvatarFallback className="bg-sky-100 text-sky-800">
-                              <Sparkles className="size-3" />
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="min-w-0 flex-1 space-y-1">
-                            <div className="rounded-2xl rounded-tl-sm border border-sky-100 bg-sky-50/70 px-3 py-2 text-sm leading-relaxed text-[#0c2d48]">
+                          <div className="min-w-0 space-y-2">
+                            <div className="text-sm leading-6 text-foreground">
                               <ChatMarkdown>{message.content}</ChatMarkdown>
                             </div>
                             {message.sources && message.sources.length > 0 && (
-                              <div className="px-1 text-[11px] leading-relaxed text-slate-500">
-                                <span className="font-medium">Sources</span>
+                              <div className="border-l-2 border-border pl-3 text-xs leading-5 text-muted-foreground">
+                                <span className="text-secondary-foreground">Quoted from the story</span>
                                 <ol className="mt-1 list-inside list-decimal space-y-1">
                                   {message.sources.map((source) => (
                                     <li
@@ -338,7 +330,7 @@ export default function BlogReaderAssistant({
                               size="xs"
                               onClick={() => void handleCopy(message)}
                               aria-label="Copy response"
-                              className="h-5 gap-1 px-1.5 text-[11px] text-slate-400 hover:bg-sky-50 hover:text-sky-800"
+                              className="-ml-1.5 h-6 gap-1 px-1.5 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
                             >
                               {copiedId === message.id ? (
                                 <>
@@ -361,16 +353,16 @@ export default function BlogReaderAssistant({
                 )}
                 {isSending && (
                   <p
-                    className="mt-3 flex items-center gap-2 text-xs text-slate-500"
+                    className="mt-4 flex items-center gap-2 text-xs text-muted-foreground"
                     role="status"
                   >
                     <LoaderCircle className="size-3.5 animate-spin" />
-                    Searching this story...
+                    Reading the story
                   </p>
                 )}
                 {error && (
                   <p
-                    className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700"
+                    className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-xs text-destructive"
                     role="alert"
                   >
                     {error}
@@ -378,19 +370,19 @@ export default function BlogReaderAssistant({
                 )}
               </div>
 
-              <Separator className="bg-sky-100" />
+              <Separator />
 
-              <div className="bg-white p-2.5">
+              <div className="p-3">
                 <form onSubmit={handleSubmit} className="w-full">
-                  <InputGroup className="h-auto items-end rounded-xl border-sky-200 bg-sky-50/40 py-1 focus-within:border-sky-400">
+                  <InputGroup className="h-auto items-end rounded-xl bg-background py-1">
                     <InputGroupTextarea
                       value={input}
                       onChange={(event) => setInput(event.target.value)}
                       onKeyDown={handleKeyDown}
-                      placeholder="Ask a question about this story..."
+                      placeholder="Ask about this story"
                       aria-label="Message AI assistant"
                       rows={1}
-                      className="min-h-8 max-h-28 px-3 py-1.5 text-base text-[#0c2d48] md:text-sm placeholder:text-slate-400"
+                      className="min-h-8 max-h-28 px-3 py-1.5 text-base text-foreground md:text-sm placeholder:text-muted-foreground"
                     />
                     <InputGroupAddon
                       align="inline-end"
@@ -402,7 +394,7 @@ export default function BlogReaderAssistant({
                         size="icon-sm"
                         disabled={!input.trim() || isSending}
                         aria-label="Send message"
-                        className="size-7 rounded-lg bg-sky-800 text-white hover:bg-sky-900 disabled:bg-slate-200 disabled:text-slate-400"
+                        className="size-7 rounded-lg disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
                       >
                         <ArrowUp className="size-3.5" />
                       </InputGroupButton>

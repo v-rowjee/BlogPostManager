@@ -6,22 +6,17 @@ export function BlogFeedSkeleton() {
       {Array.from({ length: 3 }, (_, index) => (
         <article
           key={index}
-          className="py-8 first:pt-0"
+          className="py-6 first:pt-0"
           aria-hidden="true"
         >
-          <div className="flex items-center gap-4">
-            <Skeleton className="h-3 w-24 bg-sky-200" />
-            <Skeleton className="h-3 w-20 bg-sky-200" />
-            <Skeleton className="h-3 w-16 bg-sky-200" />
+          <Skeleton className="h-3 w-40" />
+          <Skeleton className="mt-3 h-7 w-3/4" />
+          <div className="mt-3 space-y-2">
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-2/3" />
           </div>
-          <Skeleton className="mt-5 h-8 w-3/4 bg-sky-200" />
-          <div className="mt-5 space-y-3">
-            <Skeleton className="h-4 w-full bg-sky-200" />
-            <Skeleton className="h-4 w-full bg-sky-200" />
-            <Skeleton className="h-4 w-2/3 bg-sky-200" />
-          </div>
-          <Skeleton className="mt-6 h-4 w-32 bg-sky-200" />
-          {index < 2 && <div className="mt-8 border-b border-sky-200/70" />}
+          <Skeleton className="mt-4 h-3 w-24" />
+          {index < 2 && <div className="mt-6 border-b border-border" />}
         </article>
       ))}
     </div>
@@ -34,14 +29,14 @@ export function MyPostsSkeleton() {
       role="status"
       aria-label="Loading your stories"
       aria-busy="true"
-      className="overflow-hidden rounded-2xl border border-sky-100 bg-white/75"
+      className="overflow-hidden rounded-2xl border border-border bg-card"
     >
       {Array.from({ length: 3 }, (_, index) => (
         <article
           key={index}
           aria-hidden="true"
           className={`p-5 sm:p-6 ${
-            index < 2 ? "border-b border-sky-100" : ""
+            index < 2 ? "border-b border-border" : ""
           }`}
         >
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
@@ -77,7 +72,7 @@ export function BlogPostSkeleton({ showTitle = true }: { showTitle?: boolean }) 
       {showTitle && (
         <>
           <Skeleton className="h-10 w-4/5" />
-          <div className="mt-6 border-b border-sky-100 pb-8" />
+          <div className="mt-6 border-b border-border pb-8" />
         </>
       )}
       <div className="mt-8 space-y-4">

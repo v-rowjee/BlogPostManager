@@ -5,8 +5,9 @@ import { ArrowLeft, BookOpen, CircleAlert, Edit3, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import AppSidebar from "@/components/layouts/AppSidebar";
+import AppShell from "@/components/layouts/AppShell";
 import PageHeader from "@/components/layouts/PageHeader";
+import Dateline from "@/components/shared/Dateline";
 import NotFoundPage from "@/components/shared/NotFoundPage";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -18,37 +19,34 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/components/ui/empty";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { toast } from "@/components/ui/toast-manager";
 import BlogReaderAssistant from "@/features/blog/components/BlogReaderAssistant";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import DeleteStoryDialog from "@/features/blog/components/DeleteStoryDialog";
 import RelatedPosts from "@/features/blog/components/RelatedPosts";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
+import { formatLongDate, getReadingTime } from "@/lib/format";
 import { ApiError } from "@/services/api";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
 
-const SERIF = "font-['Newsreader',Georgia,serif]";
-
-// The "!" stops global heading colours turning these white.
 const ARTICLE_CLASSES = [
-  "max-w-none break-words text-[17px] leading-[1.8] sm:text-[18px] sm:leading-8 text-slate-700 outline-none",
-  "[&_h1]:mb-4 [&_h1]:mt-10 [&_h1]:text-3xl",
-  "[&_h2]:mb-4 [&_h2]:mt-10 [&_h2]:text-[28px]",
-  "[&_h3]:mb-3 [&_h3]:mt-8 [&_h3]:text-2xl",
-  "[&_:is(h1,h2,h3)]:font-['Newsreader',Georgia,serif] [&_:is(h1,h2,h3)]:font-medium",
-  "[&_:is(h1,h2,h3)]:leading-tight [&_:is(h1,h2,h3)]:!text-[#0c2d48]",
+  "max-w-none break-words text-[17px] leading-[1.75] text-foreground/90 outline-none sm:text-[18px]",
+  "[&_h1]:mt-12 [&_h1]:mb-4 [&_h1]:text-[30px]",
+  "[&_h2]:mt-12 [&_h2]:mb-4 [&_h2]:text-[26px]",
+  "[&_h3]:mt-8 [&_h3]:mb-3 [&_h3]:text-[22px]",
+  "[&_:is(h1,h2,h3)]:font-serif [&_:is(h1,h2,h3)]:font-medium [&_:is(h1,h2,h3)]:leading-tight [&_:is(h1,h2,h3)]:text-foreground",
   "[&_p]:mb-5",
   "[&_ul]:mb-5 [&_ul]:list-disc [&_ul]:pl-6",
   "[&_ol]:mb-5 [&_ol]:list-decimal [&_ol]:pl-6",
-  "[&_a]:text-sky-700 [&_a]:underline [&_a]:underline-offset-4",
-  "[&_blockquote]:my-8 [&_blockquote]:border-l-4 [&_blockquote]:border-sky-300 [&_blockquote]:pl-5 [&_blockquote]:italic",
-  "[&_:not(pre)>code]:inline [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-sky-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:text-[0.9em]",
-  "[&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-[#0c2d48] [&_pre]:p-4 sm:[&_pre]:p-5 [&_pre]:text-sm [&_pre]:leading-6 [&_pre]:text-sky-50",
+  "[&_li]:marker:text-muted-foreground",
+  "[&_a]:text-link [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-4",
+  "[&_blockquote]:my-8 [&_blockquote]:border-l-2 [&_blockquote]:border-link [&_blockquote]:pl-5 [&_blockquote]:font-serif [&_blockquote]:text-[20px] [&_blockquote]:leading-[1.6] [&_blockquote]:text-foreground",
+  "[&_:not(pre)>code]:inline [&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-muted [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[0.85em]",
+  "[&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-foreground [&_pre]:p-5 [&_pre]:font-mono [&_pre]:text-[13px] [&_pre]:leading-6 [&_pre]:text-[#e6edf3]",
   "[&_pre_code]:block [&_pre_code]:w-max [&_pre_code]:min-w-full [&_pre_code]:whitespace-pre [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit",
   "[&_li>p]:mb-2 [&_blockquote>p:last-child]:mb-0",
-  "[&_hr]:my-10 [&_hr]:border-sky-200",
+  "[&_hr]:my-12 [&_hr]:border-border",
 ].join(" ");
 
 export default function BlogPostPage() {
@@ -126,16 +124,6 @@ export default function BlogPostPage() {
     }
   }, [post, editor]);
 
-  const formatDate = (date: string) =>
-    new Intl.DateTimeFormat("en-GB", {
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-    }).format(new Date(date));
-
-  const getReadingTime = (content: string) =>
-    Math.max(1, Math.ceil(content.trim().split(/\s+/).length / 200));
-
   const isOwner = isAuthenticated && isPostOwnedByUser(post, user?.userId);
   const assistantOpen = Boolean(post && assistantOpenPostId === post.id);
 
@@ -164,25 +152,15 @@ export default function BlogPostPage() {
   };
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "17rem",
-          "--sidebar-width-icon": "4.5rem",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar />
-
-      <SidebarInset className="min-w-0 bg-sky-50 text-[#0c2d48]">
+    <AppShell>
         <PageHeader
           showBrand={false}
-          className="border-sky-200/70 bg-sky-50/90 md:flex md:px-6"
+          className="md:flex md:px-8"
         >
           <Button
             variant="ghost"
             onClick={() => navigate(-1)}
-            className="h-9 text-slate-600 hover:bg-sky-100 hover:text-sky-900"
+            className="h-9 text-secondary-foreground hover:bg-muted hover:text-foreground"
             aria-label="Back"
           >
             <ArrowLeft className="size-4" />
@@ -194,7 +172,7 @@ export default function BlogPostPage() {
               <Button
                 variant="outline"
                 onClick={() => navigate(`/posts/${post.id}/edit`)}
-                className="h-9 border-sky-200 bg-white text-slate-700 hover:bg-sky-100"
+                className="h-9 bg-card px-3"
                 aria-label="Edit post"
               >
                 <Edit3 className="size-4" />
@@ -204,20 +182,20 @@ export default function BlogPostPage() {
                 variant="outline"
                 onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
-                className="h-9 border-red-200 bg-white text-red-600 hover:bg-red-50 hover:text-red-700"
+                className="h-9 bg-card px-3 text-destructive hover:bg-red-50 hover:text-destructive"
                 aria-label={deleting ? "Deleting post" : "Delete post"}
               >
                 <Trash2 className="size-4" />
                 <span className="hidden sm:inline">
-                  {deleting ? "Deleting..." : "Delete"}
+                  {deleting ? "Deleting" : "Delete"}
                 </span>
               </Button>
             </div>
           )}
         </PageHeader>
 
-        <div className="flex flex-1 items-start px-4 pb-20 sm:px-6">
-          <main className="mx-auto min-w-0 w-full max-w-3xl flex-1 pb-6 pt-8 transition-[max-width] duration-300 ease-out sm:px-4 sm:pt-10">
+        <div className="flex flex-1 items-start px-5 pb-24 sm:px-8">
+          <main className="mx-auto w-full max-w-2xl min-w-0 flex-1 pt-10 pb-6 sm:pt-16">
             {loading && <BlogPostSkeleton />}
 
             {!loading && postNotFound && <NotFoundPage embedded />}
@@ -268,30 +246,28 @@ export default function BlogPostPage() {
 
             {!loading && !postNotFound && !error && post && (
               <article>
-                <header className="mb-8 border-b-2 border-[#0c2d48] pb-6 sm:mb-10 sm:pb-8">
-                  <h1
-                    className={`${SERIF} break-words my-0 text-[32px] leading-[1.15] tracking-tight !text-[#0c2d48] sm:text-4xl lg:text-[52px] lg:leading-[1.1]`}
-                  >
+                <header className="mb-10 border-b border-border pb-8">
+                  <Dateline
+                    parts={[
+                      formatLongDate(post.createdAt),
+                      `${getReadingTime(post.content)} min read`,
+                      post.updatedAt &&
+                        formatLongDate(post.updatedAt) !==
+                          formatLongDate(post.createdAt) &&
+                        `Updated ${formatLongDate(post.updatedAt)}`,
+                    ]}
+                  />
+                  <h1 className="mt-4 font-serif text-[34px] leading-[1.1] break-words sm:text-[48px] sm:leading-[1.06] sm:tracking-[-0.01em]">
                     {post.title}
                   </h1>
 
                   <div className="mt-6 flex items-center gap-3">
-                    <Avatar className="size-10">
-                      <AvatarFallback className="bg-sky-200 font-semibold text-[#0c2d48]">
+                    <Avatar className="size-9">
+                      <AvatarFallback className="bg-accent text-sm font-medium text-accent-foreground">
                         {post.author.charAt(0).toUpperCase()}
                       </AvatarFallback>
                     </Avatar>
-                    <div className="text-sm">
-                      <p className="font-semibold">{post.author}</p>
-                      <p className="text-slate-600">
-                        {formatDate(post.createdAt)} ·{" "}
-                        {getReadingTime(post.content)} min read
-                        {post.updatedAt &&
-                          formatDate(post.updatedAt) !==
-                            formatDate(post.createdAt) &&
-                          ` · Updated ${formatDate(post.updatedAt)}`}
-                      </p>
-                    </div>
+                    <p className="text-sm font-medium">{post.author}</p>
                   </div>
                 </header>
 
@@ -319,7 +295,6 @@ export default function BlogPostPage() {
             />
           )}
         </div>
-      </SidebarInset>
 
       <DeleteStoryDialog
         open={deleteDialogOpen}
@@ -327,6 +302,6 @@ export default function BlogPostPage() {
         onOpenChange={setDeleteDialogOpen}
         onConfirm={() => void handleDelete()}
       />
-    </SidebarProvider>
+    </AppShell>
   );
 }

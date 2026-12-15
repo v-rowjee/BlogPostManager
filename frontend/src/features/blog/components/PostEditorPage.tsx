@@ -17,7 +17,7 @@ import {
 import { type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 
-import AppSidebar from "@/components/layouts/AppSidebar";
+import AppShell from "@/components/layouts/AppShell";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -25,11 +25,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  SidebarInset,
-  SidebarProvider,
-  SidebarTrigger,
-} from "@/components/ui/sidebar";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import AIAssistant from "@/features/blog/components/AIAssistant";
 import { PostEditorSkeleton } from "@/features/blog/components/BlogSkeletons";
 
@@ -91,32 +87,21 @@ export default function PostEditorPage({
   };
 
   return (
-    <SidebarProvider
-      style={
-        {
-          "--sidebar-width": "17rem",
-          "--sidebar-width-icon": "4.5rem",
-        } as React.CSSProperties
-      }
-    >
-      <AppSidebar />
-
-      <SidebarInset className="min-w-0 bg-[#f3f8fc]">
-        <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-sky-100 bg-[#f3f8fc]/90 px-4 py-2 backdrop-blur xl:flex-nowrap">
+    <AppShell>
+        <div className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-background px-4 py-2.5 sm:px-6 xl:flex-nowrap">
           <div className="order-1 flex items-center gap-2 xl:order-none">
-            <SidebarTrigger className="size-9 text-slate-600 hover:bg-sky-100 md:hidden" />
+            <SidebarTrigger className="size-9 text-secondary-foreground hover:bg-muted md:hidden" />
             <Button
               variant="ghost"
               onClick={() => navigate(-1)}
-              className="h-9 text-slate-600 hover:bg-sky-100 hover:text-sky-900"
+              className="h-9 text-secondary-foreground hover:bg-muted hover:text-foreground"
               aria-label="Back"
             >
               <ArrowLeft className="size-4" />
               <span className="hidden sm:inline">Back</span>
             </Button>
             {statusText && (
-              <span className="hidden items-center gap-1.5 text-xs whitespace-nowrap text-slate-500 sm:flex">
-                <Save className="size-3.5" />
+              <span className="hidden font-mono text-xs whitespace-nowrap text-muted-foreground sm:inline">
                 {statusText}
               </span>
             )}
@@ -124,14 +109,14 @@ export default function PostEditorPage({
 
           <div className="order-3 flex w-full min-w-0 items-center gap-2 xl:order-none xl:w-auto">
             <div className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-lg lg:flex-none">
-              <div className="flex w-max flex-nowrap items-center gap-0.5 rounded-lg border border-sky-100 bg-white p-1 sm:gap-1">
+              <div className="flex w-max flex-nowrap items-center gap-0.5 rounded-lg border border-border bg-card p-1">
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => editor?.chain().focus().undo().run()}
                   disabled={!editor?.can().undo()}
-                  className="text-slate-500 hover:bg-sky-50"
+                  className="text-secondary-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Undo"
                   title="Undo"
                 >
@@ -143,13 +128,13 @@ export default function PostEditorPage({
                   size="icon-sm"
                   onClick={() => editor?.chain().focus().redo().run()}
                   disabled={!editor?.can().redo()}
-                  className="text-slate-500 hover:bg-sky-50"
+                  className="text-secondary-foreground hover:bg-muted hover:text-foreground"
                   aria-label="Redo"
                   title="Redo"
                 >
                   <Redo2 />
                 </Button>
-                <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
+                <div className="mx-1 inline-block h-5 w-px align-middle bg-border" />
 
                 <div>
                   <DropdownMenu>
@@ -159,7 +144,7 @@ export default function PostEditorPage({
                           type="button"
                           variant="ghost"
                           size="sm"
-                          className="gap-2 px-2 text-slate-600 hover:bg-sky-50"
+                          className="gap-2 px-2 text-secondary-foreground hover:bg-muted hover:text-foreground"
                         />
                       }
                     >
@@ -176,7 +161,7 @@ export default function PostEditorPage({
                         <DropdownMenuItem
                           key={item.value}
                           onClick={() => setTextStyle(item.value)}
-                          className="focus:bg-sky-100 focus:text-sky-900"
+                          className="focus:bg-accent focus:text-accent-foreground"
                         >
                           {item.label}
                           {currentStyle === item.label && (
@@ -186,7 +171,7 @@ export default function PostEditorPage({
                       ))}
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <div className="mx-1 inline-block h-5 w-px align-middle bg-sky-100" />
+                  <div className="mx-1 inline-block h-5 w-px align-middle bg-border" />
                 </div>
 
                 {[
@@ -234,8 +219,8 @@ export default function PostEditorPage({
                     aria-pressed={editor?.isActive(active) ?? false}
                     className={
                       editor?.isActive(active)
-                        ? "bg-sky-100 text-sky-900"
-                        : "text-slate-500 hover:bg-sky-50"
+                        ? "bg-accent text-accent-foreground hover:bg-accent"
+                        : "text-secondary-foreground hover:bg-muted hover:text-foreground"
                     }
                     aria-label={label}
                   >
@@ -256,7 +241,7 @@ export default function PostEditorPage({
               type="button"
               variant="ghost"
               onClick={() => navigate(-1)}
-              className="h-9 text-slate-600 hover:bg-sky-100"
+              className="h-9 text-secondary-foreground hover:bg-muted hover:text-foreground"
             >
               Cancel
             </Button>
@@ -264,7 +249,7 @@ export default function PostEditorPage({
               type="submit"
               form={formId}
               disabled={submitting || loading || Boolean(loadError)}
-              className="h-9 bg-sky-800 px-3 text-white hover:bg-sky-900"
+              className="h-9 px-4"
             >
               {submitting ? submittingLabel : submitLabel}
               {!submitting &&
@@ -277,16 +262,16 @@ export default function PostEditorPage({
           </div>
         </div>
 
-        <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-10 sm:pt-10">
+        <main className="mx-auto w-full max-w-2xl px-5 pt-10 pb-24 sm:px-0 sm:pt-16">
           {loading ? (
             <PostEditorSkeleton />
           ) : loadError ? (
-            <div className="rounded-lg border border-red-100 bg-white px-5 py-4 text-sm text-red-700">
+            <div className="rounded-xl border border-red-200 bg-card px-5 py-4 text-sm text-destructive">
               {loadError}
             </div>
           ) : (
             <form id={formId} onSubmit={onSubmit} className="flex flex-col">
-              <div className="pb-2">
+              <div className="pb-4">
                 <textarea
                   id="story-title"
                   rows={1}
@@ -305,18 +290,18 @@ export default function PostEditorPage({
                   maxLength={200}
                   required
                   aria-label="Story title"
-                  className="field-sizing-content w-full resize-none border-0 bg-transparent p-0 pb-1 supports-[field-sizing:content]:overflow-hidden text-3xl leading-tight font-semibold tracking-tight text-slate-900 outline-none placeholder:text-slate-300 focus:ring-0 sm:text-4xl lg:text-5xl"
+                  className="field-sizing-content w-full resize-none border-0 bg-transparent p-0 pb-1 supports-[field-sizing:content]:overflow-hidden font-serif text-[34px] leading-[1.1] font-medium text-foreground outline-none placeholder:text-foreground/25 focus:ring-0 sm:text-[48px] sm:leading-[1.06]"
                 />
               </div>
 
-              <div className="order-3 min-h-[500px] text-slate-700">
+              <div className="order-3 min-h-[500px]">
                 <EditorContent editor={editor} />
               </div>
 
               {error && (
                 <p
                   role="alert"
-                  className="order-4 mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
+                  className="order-4 mt-6 rounded-lg bg-red-50 px-4 py-3 text-sm text-destructive"
                 >
                   {error}
                 </p>
@@ -324,7 +309,6 @@ export default function PostEditorPage({
             </form>
           )}
         </main>
-      </SidebarInset>
-    </SidebarProvider>
+    </AppShell>
   );
 }

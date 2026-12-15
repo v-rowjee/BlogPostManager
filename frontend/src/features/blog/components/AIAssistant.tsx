@@ -2,7 +2,6 @@ import {
   Check,
   ChevronDown,
   LoaderCircle,
-  Sparkles,
 } from "lucide-react";
 import type { Editor } from "@tiptap/core";
 import { useRef, useState } from "react";
@@ -218,7 +217,7 @@ export default function AIAssistant({
 
   return (
     <>
-      <div className="shrink-0 rounded-lg border border-sky-100 bg-white p-1">
+      <div className="shrink-0 rounded-lg border border-border bg-card p-1">
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
@@ -228,12 +227,11 @@ export default function AIAssistant({
                 size="sm"
                 disabled={!editor || isLoading}
                 aria-label="AI writing assistant"
-                className="gap-1.5 text-sky-800 hover:bg-sky-50 hover:text-sky-900"
+                className="gap-1.5 px-2.5 text-accent-foreground hover:bg-accent hover:text-accent-foreground"
               />
             }
           >
-            <Sparkles className="size-4" />
-            <span className="max-sm:sr-only">Ask AI</span>
+            Assist
             <ChevronDown className="size-3.5" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="min-w-48">
@@ -243,7 +241,7 @@ export default function AIAssistant({
                   key={item}
                   disabled={isLoading}
                   onClick={() => void runAction(item)}
-                  className="focus:bg-sky-100 focus:text-sky-900"
+                  className="focus:bg-accent focus:text-accent-foreground"
                 >
                   {actionLabels[item]}
                 </DropdownMenuItem>
@@ -252,7 +250,7 @@ export default function AIAssistant({
             <DropdownMenuItem
               disabled={isLoading}
               onClick={openToneDialog}
-              className="focus:bg-sky-100 focus:text-sky-900"
+              className="focus:bg-accent focus:text-accent-foreground"
             >
               Change tone
             </DropdownMenuItem>
@@ -271,15 +269,15 @@ export default function AIAssistant({
         <DialogContent>
           <DialogHeader>
             <DialogTitle>
-              {action ? actionLabels[action] : "AI writing assistant"}
+              {action ? actionLabels[action] : "Writing assistant"}
             </DialogTitle>
             <DialogDescription>
-              Review the suggestion before applying it to your story.
+              Nothing changes in your story until you accept
             </DialogDescription>
           </DialogHeader>
 
           {action === "change-tone" && result === null && !isLoading && !error && (
-            <div className="grid gap-2 text-sm font-medium text-slate-700">
+            <div className="grid gap-2 text-sm font-medium text-foreground">
               <span>Writing tone</span>
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -287,19 +285,19 @@ export default function AIAssistant({
                     <Button
                       type="button"
                       variant="outline"
-                      className="w-full justify-between border-sky-200 bg-white font-normal text-slate-800"
+                      className="h-9 w-full justify-between bg-card font-normal"
                     />
                   }
                 >
                   {tones.find((option) => option.value === tone)?.label}
-                  <ChevronDown className="size-4 text-slate-500" />
+                  <ChevronDown className="size-4 text-muted-foreground" />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-full min-w-48">
                   {tones.map((option) => (
                     <DropdownMenuItem
                       key={option.value}
                       onClick={() => setTone(option.value)}
-                      className="focus:bg-sky-100 focus:text-sky-900"
+                      className="focus:bg-accent focus:text-accent-foreground"
                     >
                       {option.label}
                       {tone === option.value && (
@@ -313,20 +311,20 @@ export default function AIAssistant({
           )}
 
           {isLoading && (
-            <div className="flex items-center gap-2 py-5 text-sm text-slate-500" role="status">
-              <LoaderCircle className="size-4 animate-spin text-sky-700" />
-              Generating a suggestion...
+            <div className="flex items-center gap-2 py-6 text-sm text-muted-foreground" role="status">
+              <LoaderCircle className="size-4 animate-spin text-link motion-reduce:animate-none" />
+              Writing a suggestion
             </div>
           )}
 
           {error && (
-            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-destructive">
               {error}
             </p>
           )}
 
           {result !== null && (
-            <div className="max-h-80 overflow-y-auto rounded-lg border border-sky-100 bg-slate-50 p-4 text-sm leading-7 text-slate-700">
+            <div className="max-h-80 overflow-y-auto rounded-lg border border-border bg-background p-4 font-serif text-[16px] leading-7 text-foreground">
               <div className="whitespace-pre-wrap">{result}</div>
             </div>
           )}
@@ -341,8 +339,8 @@ export default function AIAssistant({
                   onClick={() => setSelectedTitle(suggestedTitle)}
                   className={
                     selectedTitle === suggestedTitle
-                      ? "rounded-lg border border-sky-400 bg-sky-50 px-3 py-2 text-left text-sm font-medium text-sky-900"
-                      : "rounded-lg border border-sky-100 bg-white px-3 py-2 text-left text-sm text-slate-700 hover:bg-sky-50"
+                      ? "rounded-lg border border-ring bg-accent px-3 py-2 text-left font-serif text-[16px] text-accent-foreground"
+                      : "rounded-lg border border-border bg-card px-3 py-2 text-left font-serif text-[16px] text-foreground transition-colors hover:bg-muted"
                   }
                 >
                   {suggestedTitle}
@@ -359,7 +357,6 @@ export default function AIAssistant({
                 </Button>
                 <Button
                   type="button"
-                  className="bg-sky-800 hover:bg-sky-900"
                   onClick={() => void runAction("change-tone")}
                 >
                   Generate rewrite
@@ -377,7 +374,6 @@ export default function AIAssistant({
                 </Button>
                 <Button
                   type="button"
-                  className="bg-sky-800 hover:bg-sky-900"
                   onClick={acceptResult}
                   disabled={
                     isLoading ||

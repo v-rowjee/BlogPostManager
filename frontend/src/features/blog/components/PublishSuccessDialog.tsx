@@ -1,4 +1,4 @@
-import { LoaderCircle, PartyPopper } from "lucide-react";
+import { Check, LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -10,10 +10,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const COLORS = ["#0284c7", "#7dd3fc", "#0c2d48", "#fbbf24", "#f472b6"];
+// Sky inks and paper greys only.
+const COLORS = ["#075985", "#0284c7", "#7dd3fc", "#bae6fd", "#94a3b8"];
 
 // Built once, outside the component, so re-renders don't reshuffle the pieces.
-const PIECES = Array.from({ length: 70 }, (_, index) => ({
+const PIECES = Array.from({ length: 48 }, (_, index) => ({
   left: Math.random() * 100,
   delay: Math.random() * 1.2,
   duration: 2 + Math.random() * 1.8,
@@ -34,8 +35,8 @@ interface PublishSuccessDialogProps {
 export default function PublishSuccessDialog({
   open,
   publishing = false,
-  title = "Congrats!",
-  description = "Your blog has been published to the world.",
+  title = "Your story is live",
+  description = "It is on the Folio home page now, where anyone can read it",
   onViewStory,
   onGoHome,
 }: PublishSuccessDialogProps) {
@@ -49,22 +50,22 @@ export default function PublishSuccessDialog({
           <DialogHeader className="items-center py-4 text-center sm:text-center">
             <LoaderCircle
               aria-hidden="true"
-              className="mb-2 size-10 animate-spin text-sky-800 motion-reduce:animate-none"
+              className="mb-2 size-8 animate-spin text-link motion-reduce:animate-none"
             />
-            <DialogTitle className="text-2xl">
-              Publishing your work of art
+            <DialogTitle className="font-serif text-2xl">
+              Publishing your story
             </DialogTitle>
-            <DialogDescription role="status" aria-live="polite" className="text-base">
-              Please wait while we publish your story.
+            <DialogDescription role="status" aria-live="polite" >
+              This takes a few seconds
             </DialogDescription>
           </DialogHeader>
         ) : (
           <>
             <style>{`
               @keyframes confetti-fall {
-                0%   { top: -5%; transform: translateX(0) rotate(0deg); opacity: 1; }
+                0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
                 80%  { opacity: 1; }
-                100% { top: 105%; transform: translateX(var(--drift)) rotate(var(--spin)); opacity: 0; }
+                100% { transform: translate(var(--drift), 420px) rotate(var(--spin)); opacity: 0; }
               }
             `}</style>
 
@@ -75,7 +76,7 @@ export default function PublishSuccessDialog({
               {PIECES.map((piece, index) => (
                 <span
                   key={index}
-                  className="absolute h-3 w-1.5 rounded-[1px] opacity-0"
+                  className="absolute -top-3 h-2.5 w-1 rounded-[1px] opacity-0"
                   style={
                     {
                       left: `${piece.left}%`,
@@ -90,20 +91,20 @@ export default function PublishSuccessDialog({
             </div>
 
             <DialogHeader className="items-center pt-4 sm:text-center">
-              <span className="mb-2 flex size-14 items-center justify-center rounded-full bg-sky-100 text-sky-800">
-                <PartyPopper className="size-7" />
+              <span className="mb-2 flex size-10 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                <Check className="size-5" />
               </span>
-              <DialogTitle className="text-2xl">{title}</DialogTitle>
-              <DialogDescription className="text-base">
+              <DialogTitle className="font-serif text-2xl">{title}</DialogTitle>
+              <DialogDescription>
                 {description}
               </DialogDescription>
             </DialogHeader>
 
-            <DialogFooter className="sm:justify-center">
+            <DialogFooter className="mt-2 sm:justify-center">
               <Button variant="outline" onClick={onGoHome}>
                 Back to home
               </Button>
-              <Button className="bg-sky-800 hover:bg-sky-900" onClick={onViewStory}>
+              <Button onClick={onViewStory}>
                 View story
               </Button>
             </DialogFooter>

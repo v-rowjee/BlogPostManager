@@ -125,7 +125,7 @@ test("shows a not found page with a button back to home", async ({ page }) => {
   await page.goto("/this-page-does-not-exist");
 
   await expect(
-    page.getByRole("heading", { name: "Page not found." }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Home" })).toBeVisible();
   await expect(page.getByText("Request failed", { exact: false })).toHaveCount(0);
@@ -144,7 +144,7 @@ test("shows a friendly not found page when a story does not exist", async ({ pag
   await page.goto("/posts/missing-story");
 
   await expect(
-    page.getByRole("heading", { name: "Page not found." }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
   await expect(page.getByText("Request failed", { exact: false })).toHaveCount(0);
   await page.getByRole("button", { name: "Explore stories" }).click();
@@ -168,8 +168,8 @@ test("keeps the publishing dialog open until success, then shows confetti", asyn
   await page.getByRole("button", { name: "Publish" }).click();
 
   const dialog = page.getByRole("dialog");
-  await expect(dialog).toContainText("Publishing your work of art");
-  await expect(dialog).toContainText("Please wait while we publish your story.");
+  await expect(dialog).toContainText("Publishing your story");
+  await expect(dialog).toContainText("This takes a few seconds");
   await expect(dialog.locator("svg.animate-spin")).toBeVisible();
   await expect(dialog.locator('[aria-hidden="true"] span')).toHaveCount(0);
   await page.keyboard.press("Escape");
@@ -178,7 +178,7 @@ test("keeps the publishing dialog open until success, then shows confetti", asyn
   await expect(dialog).toBeVisible();
 
   finishPublish();
-  await expect(dialog.getByRole("heading", { name: "Congrats!" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Your story is live" })).toBeVisible();
   await expect(dialog.locator('[aria-hidden="true"] span')).toHaveCount(70);
   await expect(dialog.getByRole("button", { name: "View story" })).toBeVisible();
   await dialog.getByRole("button", { name: "View story" }).click();
@@ -276,9 +276,9 @@ test("edits and deletes an owned story", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Updated story" })).toBeVisible();
   await page.getByRole("button", { name: "Delete post" }).click();
   await expect(
-    page.getByRole("heading", { name: "Delete this blog?" }),
+    page.getByRole("heading", { name: "Delete this story?" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Delete blog" }).click();
+  await page.getByRole("button", { name: "Delete story" }).click();
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByText("Updated story")).toHaveCount(0);
@@ -298,9 +298,9 @@ test("confirms story deletion from My stories in a modal", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Existing story" })).toBeVisible();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Delete this blog?" }),
+    page.getByRole("heading", { name: "Delete this story?" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Delete blog" }).click();
+  await page.getByRole("button", { name: "Delete story" }).click();
 
   await expect(
     page.getByRole("heading", { name: "You have not written any stories yet" }),
@@ -315,7 +315,7 @@ test("blocks direct edit access and management controls for another user's post"
   await page.goto(`/posts/${postId}/edit`);
 
   await expect(
-    page.getByRole("heading", { name: "Page not found." }),
+    page.getByRole("heading", { name: "Page not found" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Story title" })).toHaveCount(0);
 

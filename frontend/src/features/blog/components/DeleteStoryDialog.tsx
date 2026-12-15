@@ -32,9 +32,9 @@ export default function DeleteStoryDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete this blog?</DialogTitle>
+          <DialogTitle>Delete this story?</DialogTitle>
           <DialogDescription>
-            This action cannot be undone. This blog will be permanently deleted.
+            It will be removed for every reader. This cannot be undone.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -50,7 +50,7 @@ export default function DeleteStoryDialog({
             onClick={onConfirm}
             disabled={pending}
           >
-            {pending ? "Deleting..." : "Delete blog"}
+            {pending ? "Deleting" : "Delete story"}
           </Button>
         </DialogFooter>
       </DialogContent>

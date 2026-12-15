@@ -8,6 +8,7 @@ import NotFoundPage from "@/components/shared/NotFoundPage";
 import { toast } from "@/components/ui/toast-manager";
 import { BlogPostSkeleton } from "@/features/blog/components/BlogSkeletons";
 import PostEditorPage from "@/features/blog/components/PostEditorPage";
+import { EDITOR_CLASSES } from "@/features/blog/editor-classes";
 import { isPostOwnedByUser } from "@/features/blog/post-permissions";
 import { useAuthStore } from "@/stores/auth.store";
 import { useBlogStore } from "@/stores/blog.store";
@@ -75,7 +76,7 @@ export default function EditPostPage() {
       attributes: {
         "aria-label": "Story content",
         class:
-          "min-h-[500px] text-base leading-8 text-slate-700 outline-none placeholder:text-slate-400 [&_h1]:my-6 [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:text-slate-900 [&_h2]:my-5 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-900 [&_h3]:my-4 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-900 [&_p]:mb-4 [&_li>p]:mb-1 [&_:is(ul,ol,blockquote,pre)]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-sky-200 [&_blockquote]:pl-4",
+          EDITOR_CLASSES,
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
@@ -115,17 +116,17 @@ export default function EditPostPage() {
 
   if (!post || post.id !== id) {
     return error && !loading ? (
-      <main className="min-h-svh bg-[#f3f8fc] px-6 py-12">
+      <main className="min-h-svh bg-background px-6 py-12">
         <p
           role="alert"
-          className="mx-auto max-w-4xl rounded-lg border border-red-100 bg-white px-5 py-4 text-sm text-red-700"
+          className="mx-auto max-w-2xl rounded-xl border border-red-200 bg-card px-5 py-4 text-sm text-destructive"
         >
           {error}
         </p>
       </main>
     ) : (
-      <main className="min-h-svh bg-[#f3f8fc] px-6 py-12">
-        <div className="mx-auto max-w-4xl">
+      <main className="min-h-svh bg-background px-6 py-12">
+        <div className="mx-auto max-w-2xl">
           <BlogPostSkeleton />
         </div>
       </main>
@@ -193,8 +194,8 @@ export default function EditPostPage() {
       onSubmit={handleSubmit}
       submitting={submitting}
       submitLabel="Save"
-      submittingLabel="Saving..."
-      statusText="Edit story"
+      submittingLabel="Saving"
+      statusText="Editing"
       error={formError}
     />
   );

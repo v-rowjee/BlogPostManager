@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 
 import { toast } from "@/components/ui/toast-manager";
 import PostEditorPage from "@/features/blog/components/PostEditorPage";
+import { EDITOR_CLASSES } from "@/features/blog/editor-classes";
 import PublishSuccessDialog from "@/features/blog/components/PublishSuccessDialog";
 import { useBlogStore } from "@/stores/blog.store";
 
@@ -54,7 +55,7 @@ export default function CreatePostPage() {
       attributes: {
         "aria-label": "Story content",
         class:
-          "min-h-[500px] text-base leading-8 text-slate-700 outline-none placeholder:text-slate-400 [&_h1]:my-6 [&_h1]:text-3xl [&_h1]:font-semibold [&_h1]:tracking-tight [&_h1]:text-slate-900 [&_h2]:my-5 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-900 [&_h3]:my-4 [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:text-slate-900 [&_p]:mb-4 [&_li>p]:mb-1 [&_:is(ul,ol,blockquote,pre)]:mb-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-sky-200 [&_blockquote]:pl-4",
+          EDITOR_CLASSES,
       },
     },
     onUpdate: ({ editor: currentEditor }) => {
@@ -129,7 +130,7 @@ export default function CreatePostPage() {
         onSubmit={handleSubmit}
         submitting={submitting}
         submitLabel="Publish"
-        submittingLabel="Publishing..."
+        submittingLabel="Publishing"
         error={error}
       />
       <PublishSuccessDialog

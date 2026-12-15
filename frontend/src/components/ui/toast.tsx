@@ -61,7 +61,7 @@ function ToastList() {
                 "mt-0.5 size-4 shrink-0",
                 toastItem.type === "error" && "text-destructive",
                 toastItem.type === "success" && "text-emerald-600",
-                toastItem.type === "info" && "text-sky-700",
+                toastItem.type === "info" && "text-link",
                 toastItem.type === "warning" && "text-amber-600",
                 toastItem.type === "loading" && "animate-spin",
               )}
